@@ -50,11 +50,40 @@ function el(tag, className, text) {
 function formatPrice(price) { return "₹" + Number(price).toLocaleString("en-IN"); }
 function formatDate(ms) { return ms ? new Date(ms).toLocaleDateString("en-IN") : ""; }
 
-function showStatus(message) {
-  var status = byId("storage-status");
-  if (status) status.textContent = message;
-  var inline = byId("login-message"); // On the login page, also show the message right under the form.
-  if (inline) inline.textContent = message;
+// Show a pop-up message at the top of the screen.
+// kind: "success" (green), "error" (red) or "info" (gold, default). sticky = stays until closed.
+function showStatus(message, kind, sticky) {
+  kind = kind || "info";
+  var box = byId("toast-container");
+  if (!box) {
+    box = el("div", "toast-container");
+    box.id = "toast-container";
+    document.body.appendChild(box);
+  }
+  // Do not stack identical messages.
+  for (var i = 0; i < box.children.length; i++) {
+    if (box.children[i].dataset.message === message) return;
+  }
+
+  var toast = el("div", "toast " + kind);
+  toast.dataset.message = message;
+  toast.setAttribute("role", kind === "error" ? "alert" : "status");
+  toast.appendChild(el("span", "toast-icon", kind === "success" ? "✓" : kind === "error" ? "!" : "i"));
+  toast.appendChild(el("span", "toast-text", message));
+
+  var close = el("button", "toast-close", "×");
+  close.type = "button";
+  close.setAttribute("aria-label", "Dismiss message");
+  function dismiss() {
+    toast.classList.add("leaving");
+    setTimeout(function () { toast.remove(); }, 220);
+  }
+  close.addEventListener("click", dismiss);
+  toast.appendChild(close);
+
+  box.appendChild(toast);
+  while (box.children.length > 3) box.removeChild(box.firstChild); // Keep at most 3 on screen.
+  if (!sticky) setTimeout(dismiss, kind === "error" ? 8000 : 5000);
 }
 
 // Turn Firebase error codes into messages a student can understand.
@@ -174,7 +203,7 @@ function setUpLogin() {
     var emailField = form.elements.email;
     var email = emailField.value.trim();
     if (!email || !emailField.checkValidity()) {
-      showStatus("Type your email address in the box above first, then click 'Forgot password?'.");
+      showStatus("Type your email address in the box above first, then click 'Forgot password?'.", "error");
       emailField.focus();
       return;
     }
@@ -184,8 +213,8 @@ function setUpLogin() {
     try {
       await sendPasswordResetEmail(auth, email);
       // Firebase does not reveal whether an account exists, so the wording stays neutral.
-      showStatus("If an account exists for " + email + ", a password reset link is on its way. Check your inbox and your spam folder.");
-    } catch (error) { showStatus(friendlyError(error)); }
+      showStatus("If an account exists for " + email + ", a password reset link is on its way. Check your inbox and your spam folder.", "success");
+    } catch (error) { showStatus(friendlyError(error), "error"); }
     setTimeout(function () { button.disabled = false; }, 5000); // Short pause to avoid accidental repeat clicks.
   });
 
@@ -209,7 +238,7 @@ function setUpLogin() {
     } catch (error) {
       authBusy = false;
       byId("login-submit").disabled = false;
-      showStatus(friendlyError(error));
+      showStatus(friendlyError(error), "error");
     }
   });
 }
@@ -311,7 +340,7 @@ async function toggleSaved(id) {
       savedItems.splice(index, 1);
     }
     renderListings();
-  } catch (error) { showStatus(friendlyError(error)); }
+  } catch (error) { showStatus(friendlyError(error), "error"); }
 }
 
 function showItemDetails(listing) {
@@ -393,10 +422,10 @@ function setUpPurchaseButton() {
       }
       await loadListings();
       renderListings();
-      alert("Demo purchase added to your history. The item was removed from listings. No payment was made.");
+      showStatus("Demo purchase added to your history. The item was removed from listings. No payment was made.", "success");
     } catch (error) {
       byId("details-modal").hidden = true;
-      alert(friendlyError(error));
+      showStatus(friendlyError(error), "error");
       await loadListings();
       renderListings();
     }
@@ -424,7 +453,7 @@ async function renderHistory() {
       list.appendChild(row);
     });
     byId("history-empty").hidden = rows.length > 0;
-  } catch (error) { showStatus(friendlyError(error)); }
+  } catch (error) { showStatus(friendlyError(error), "error"); }
 }
 
 // ---------------------------------------------------------------
@@ -463,7 +492,7 @@ async function renderSellerHistory() {
         remove.addEventListener("click", async function () {
           if (!confirm("Remove \"" + l.title + "\" from the marketplace?")) return;
           try { await deleteDoc(doc(db, "listings", l.id)); renderSellerHistory(); }
-          catch (error) { showStatus(friendlyError(error)); }
+          catch (error) { showStatus(friendlyError(error), "error"); }
         });
         actions.appendChild(remove);
         row.appendChild(actions);
@@ -487,7 +516,7 @@ async function renderSellerHistory() {
       received.appendChild(row);
     });
     byId("received-empty").hidden = inquiries.length > 0;
-  } catch (error) { showStatus(friendlyError(error)); }
+  } catch (error) { showStatus(friendlyError(error), "error"); }
 }
 
 // ---------------------------------------------------------------
@@ -537,7 +566,7 @@ function setUpSellForm() {
     try {
       var total = 0;
       for (var i = 0; i < files.length; i++) {
-        if (files[i].size > 8000000) { showStatus("Skipped a photo larger than 8 MB."); continue; }
+        if (files[i].size > 8000000) { showStatus("Skipped a photo larger than 8 MB.", "error"); continue; }
         var data = await resizeImage(files[i], 640, 0.7);
         total += data.length;
         uploadedImages.push(data);
@@ -551,9 +580,9 @@ function setUpSellForm() {
         uploadedImages = [];
         box.innerHTML = "";
         this.value = "";
-        showStatus("Those photos are too detailed to save together. Try fewer or simpler photos.");
+        showStatus("Those photos are too detailed to save together. Try fewer or simpler photos.", "error");
       }
-    } catch (error) { showStatus("Could not read one of those images. Try different files."); }
+    } catch (error) { showStatus("Could not read one of those images. Try different files.", "error"); }
   });
 
   form.addEventListener("submit", async function (event) {
@@ -582,8 +611,8 @@ function setUpSellForm() {
       form.elements.seller.value = displayName();
       uploadedImages = [];
       byId("photo-previews").innerHTML = "";
-      showStatus("Your listing is posted. See it on the Buy page or in your Seller history.");
-    } catch (error) { showStatus(friendlyError(error)); }
+      showStatus("Your listing is posted. See it on the Buy page or in your Seller history.", "success");
+    } catch (error) { showStatus(friendlyError(error), "error"); }
     button.disabled = false;
   });
 }
@@ -624,7 +653,7 @@ async function renderInquiries() {
       list.appendChild(row);
     });
     byId("inquiry-empty").hidden = rows.length > 0;
-  } catch (error) { showStatus(friendlyError(error)); }
+  } catch (error) { showStatus(friendlyError(error), "error"); }
 }
 
 function setUpInquiryForm() {
@@ -634,7 +663,7 @@ function setUpInquiryForm() {
     event.preventDefault();
     if (!currentUser) { location.href = "login.html?next=inquiries.html"; return; }
     var listing = findListing(form.elements.listing.value);
-    if (!listing) { showStatus("That item could not be found. Choose an item from the list."); return; }
+    if (!listing) { showStatus("That item could not be found. Choose an item from the list.", "error"); return; }
     try {
       await addDoc(collection(db, "inquiries"), {
         fromUid: currentUser.uid, fromName: displayName(),
@@ -645,9 +674,9 @@ function setUpInquiryForm() {
       });
       form.reset();
       fillInquiryChoices();
-      showStatus("Inquiry sent.");
+      showStatus("Inquiry sent.", "success");
       renderInquiries();
-    } catch (error) { showStatus(friendlyError(error)); }
+    } catch (error) { showStatus(friendlyError(error), "error"); }
   });
 }
 
@@ -713,12 +742,12 @@ async function refreshPage() {
     if (page === "inquiries") { fillInquiryChoices(); renderInquiries(); }
     if (page === "history") renderHistory();
     if (page === "seller-history") renderSellerHistory();
-  } catch (error) { showStatus(friendlyError(error)); }
+  } catch (error) { showStatus(friendlyError(error), "error"); }
 }
 
 function startPage() {
   if (!configured) {
-    showStatus("Firebase is not set up yet. Open src/firebase-config.js and paste your Firebase web app config.");
+    showStatus("Firebase is not set up yet. Open src/firebase-config.js and paste your Firebase web app config.", "error", true);
     return;
   }
   wirePage();
