@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Purchase history | Student Marketplace</title>
-  <link href="src/style.css" rel="stylesheet">
+  <title>Purchase history | Campus Cart</title>
   <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+  <link href="src/style.css" rel="stylesheet">
 </head>
 <body data-page="history">
   <header class="site-header">
-    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Campus Cart</span></a>
     <nav aria-label="Main navigation">
       <a href="index.html">Home</a>
       <a href="buy.html">Buy</a>
       <a href="sell.html">Sell</a>
+      <a href="history.html">Purchase history</a>
       <a href="seller-history.html">Seller history</a>
       <a href="inquiries.html">Inquiries</a>
     </nav>
@@ -21,7 +22,6 @@
       <a class="button" href="login.html" id="login-link">Login</a>
     </div>
   </header>
-  <p class="storage-status" id="storage-status" role="status">Your purchases are saved in your account.</p>
   <main class="page">
     <h1>Purchase history</h1>
     <p class="note">A record of items you marked as purchased. No payment is processed.</p>
@@ -34,7 +34,7 @@
       <p id="history-empty" hidden>You have not purchased anything yet. <a href="buy.html">Browse items</a>.</p>
     </div>
   </main>
-  <footer>Student Marketplace · RV University</footer>
+  <footer>Campus Cart · RV University</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
   <script type="module" src="src/app.js"></script>
 </body>
