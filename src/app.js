@@ -1,5 +1,5 @@
 /*
-  Student Marketplace - Firebase version
+  CAMPUS CART - Firebase version
   --------------------------------------------------------------
   QUICK CODE GUIDE:
   - Firebase setup ................ top of this file (config is in src/firebase-config.js)
@@ -220,6 +220,12 @@ function findListing(id) {
   return null;
 }
 
+// A listing's photos: the new "images" list, or the single older "image" field.
+function getImages(listing) {
+  if (Array.isArray(listing.images) && listing.images.length) return listing.images;
+  return [listing.image || DEFAULT_IMAGE];
+}
+
 function isOwn(listing) { return currentUser && listing.sellerUid === currentUser.uid; }
 
 function buildCard(listing) {
@@ -241,6 +247,7 @@ function buildCard(listing) {
   title.addEventListener("click", function () { showItemDetails(listing); });
 
   var price = el("p", "price", formatPrice(listing.price));
+  if (getImages(listing).length > 1) price.appendChild(el("span", "badge", "📷 " + getImages(listing).length));
   var seller = el("p", "seller", listing.sellerName + " · RVU " + listing.place);
   if (isOwn(listing)) seller.appendChild(el("span", "badge", "Your listing"));
 
@@ -297,8 +304,26 @@ async function toggleSaved(id) {
 
 function showItemDetails(listing) {
   activeListing = listing;
-  byId("detail-image").src = listing.image || DEFAULT_IMAGE;
+  var photos = getImages(listing);
+  byId("detail-image").src = photos[0];
   byId("detail-image").alt = listing.title;
+  var thumbs = byId("detail-thumbs");
+  thumbs.innerHTML = "";
+  if (photos.length > 1) {
+    photos.forEach(function (src, index) {
+      var thumb = document.createElement("img");
+      thumb.className = "thumb" + (index === 0 ? " active" : "");
+      thumb.src = src;
+      thumb.alt = "Photo " + (index + 1) + " of " + listing.title;
+      thumb.addEventListener("click", function () {
+        byId("detail-image").src = src;
+        var all = thumbs.querySelectorAll(".thumb");
+        for (var k = 0; k < all.length; k++) all[k].classList.remove("active");
+        thumb.classList.add("active");
+      });
+      thumbs.appendChild(thumb);
+    });
+  }
   byId("detail-title").textContent = listing.title;
   byId("detail-price").textContent = formatPrice(listing.price);
   byId("detail-description").textContent = listing.description;
@@ -479,25 +504,44 @@ function resizeImage(file, maxSide, quality) {
   });
 }
 
-var uploadedImage = "";
+var uploadedImages = [];   // Up to MAX_PHOTOS resized photos chosen on the Sell form.
+var MAX_PHOTOS = 3;
 
 function setUpSellForm() {
   var form = byId("sell-form");
   if (!form) return;
 
+  // Choose up to 3 photos. Each one is shrunk so the whole listing stays under Firestore's 1 MB limit.
   form.elements.photo.addEventListener("change", async function () {
-    var file = this.files[0];
-    if (!file) return;
-    if (file.size > 8000000) {
-      showStatus("Choose an image smaller than 8 MB.");
-      this.value = "";
-      return;
+    var files = Array.prototype.slice.call(this.files);
+    var box = byId("photo-previews");
+    uploadedImages = [];
+    box.innerHTML = "";
+    if (files.length === 0) return;
+    if (files.length > MAX_PHOTOS) {
+      showStatus("You can add up to " + MAX_PHOTOS + " photos. The first " + MAX_PHOTOS + " were kept.");
+      files = files.slice(0, MAX_PHOTOS);
     }
     try {
-      uploadedImage = await resizeImage(file, 800, 0.75);
-      byId("photo-preview").src = uploadedImage;
-      byId("photo-preview").hidden = false;
-    } catch (error) { showStatus("Could not read that image. Try a different file."); }
+      var total = 0;
+      for (var i = 0; i < files.length; i++) {
+        if (files[i].size > 8000000) { showStatus("Skipped a photo larger than 8 MB."); continue; }
+        var data = await resizeImage(files[i], 640, 0.7);
+        total += data.length;
+        uploadedImages.push(data);
+        var preview = document.createElement("img");
+        preview.className = "preview";
+        preview.alt = "Selected photo " + (i + 1);
+        preview.src = data;
+        box.appendChild(preview);
+      }
+      if (total > 850000) { // Safety check against the 1 MB document limit.
+        uploadedImages = [];
+        box.innerHTML = "";
+        this.value = "";
+        showStatus("Those photos are too detailed to save together. Try fewer or simpler photos.");
+      }
+    } catch (error) { showStatus("Could not read one of those images. Try different files."); }
   });
 
   form.addEventListener("submit", async function (event) {
@@ -516,15 +560,16 @@ function setUpSellForm() {
         sellerName: form.elements.seller.value.trim() || displayName(),
         place: form.elements.place.value.trim(),
         description: form.elements.description.value.trim(),
-        image: uploadedImage || DEFAULT_IMAGE,
+        image: uploadedImages[0] || DEFAULT_IMAGE,        // First photo = the cover photo on cards
+        images: uploadedImages.length ? uploadedImages : [DEFAULT_IMAGE],
         sellerUid: currentUser.uid,
         status: "available",
         createdMs: Date.now()
       });
       form.reset();
       form.elements.seller.value = displayName();
-      uploadedImage = "";
-      byId("photo-preview").hidden = true;
+      uploadedImages = [];
+      byId("photo-previews").innerHTML = "";
       showStatus("Your listing is posted. See it on the Buy page or in your Seller history.");
     } catch (error) { showStatus(friendlyError(error)); }
     button.disabled = false;
