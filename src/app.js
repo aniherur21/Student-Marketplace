@@ -53,6 +53,8 @@ function formatDate(ms) { return ms ? new Date(ms).toLocaleDateString("en-IN") :
 function showStatus(message) {
   var status = byId("storage-status");
   if (status) status.textContent = message;
+  var inline = byId("login-message"); // On the login page, also show the message right under the form.
+  if (inline) inline.textContent = message;
 }
 
 // Turn Firebase error codes into messages a student can understand.
@@ -169,12 +171,22 @@ function setUpLogin() {
   });
 
   byId("forgot-password").addEventListener("click", async function () {
-    var email = form.elements.email.value.trim();
-    if (!email) { showStatus("Type your email above first, then click 'Forgot password'."); return; }
+    var emailField = form.elements.email;
+    var email = emailField.value.trim();
+    if (!email || !emailField.checkValidity()) {
+      showStatus("Type your email address in the box above first, then click 'Forgot password?'.");
+      emailField.focus();
+      return;
+    }
+    var button = this;
+    button.disabled = true;
+    showStatus("Sending reset email...");
     try {
       await sendPasswordResetEmail(auth, email);
-      showStatus("Password reset email sent. Check your inbox (and spam folder).");
+      // Firebase does not reveal whether an account exists, so the wording stays neutral.
+      showStatus("If an account exists for " + email + ", a password reset link is on its way. Check your inbox and your spam folder.");
     } catch (error) { showStatus(friendlyError(error)); }
+    setTimeout(function () { button.disabled = false; }, 5000); // Short pause to avoid accidental repeat clicks.
   });
 
   form.addEventListener("submit", async function (event) {
