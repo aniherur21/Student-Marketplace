@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sell an item | Student Marketplace</title>
-  <link href="src/style.css" rel="stylesheet">
+  <title>Sell an item | Campus Cart</title>
   <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+  <link href="src/style.css" rel="stylesheet">
 </head>
 <body data-page="sell">
   <header class="site-header">
-    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Campus Cart</span></a>
     <nav aria-label="Main navigation">
       <a href="index.html">Home</a>
       <a href="buy.html">Buy</a>
+      <a href="sell.html">Sell</a>
       <a href="history.html">Purchase history</a>
       <a href="seller-history.html">Seller history</a>
       <a href="inquiries.html">Inquiries</a>
@@ -39,14 +40,14 @@
         <label>Your name<input name="seller" required></label>
         <label>Campus meetup spot<input name="place" required></label>
         <label>Item details<textarea name="description" required></textarea></label>
-        <label>Item photo<input name="photo" type="file" accept="image/*"></label>
-        <img id="photo-preview" class="preview" alt="Selected item preview" hidden>
-        <p class="note">Photo upload is optional. Photos are resized automatically before saving.</p>
+        <label>Item photos (up to 3)<input name="photo" type="file" accept="image/*" multiple></label>
+        <div class="preview-row" id="photo-previews"></div>
+        <p class="note">Photos are optional. Hold Ctrl (or Cmd) to pick several at once. The first one is the cover photo. They are resized automatically.</p>
         <button class="button" type="submit">Post listing</button>
       </form>
     </section>
   </main>
-  <footer>Student Marketplace · RV University · Powered by Firebase</footer>
+  <footer>Campus Cart · RV University · Powered by Firebase</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
   <script type="module" src="src/app.js"></script>
 </body>
