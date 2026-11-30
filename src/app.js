@@ -136,6 +136,10 @@ function displayName() {
 // Navigation / login link
 // ---------------------------------------------------------------
 function updateNav() {
+  // Links marked data-auth-only (Purchase history, Seller history, Inquiries) show only when logged in.
+  var authLinks = document.querySelectorAll("[data-auth-only]");
+  for (var i = 0; i < authLinks.length; i++) authLinks[i].hidden = !currentUser;
+
   var link = byId("login-link");
   if (!link) return;
   if (currentUser) {
