@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Buy course items | Student Marketplace</title>
-  <link href="src/style.css" rel="stylesheet">
+  <title>Buy course items | Campus Cart</title>
   <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+  <link href="src/style.css" rel="stylesheet">
 </head>
 <body data-page="buy">
   <header class="site-header">
-    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Campus Cart</span></a>
     <nav aria-label="Main navigation">
       <a href="index.html">Home</a>
+      <a href="buy.html">Buy</a>
       <a href="sell.html">Sell</a>
       <a href="history.html">Purchase history</a>
       <a href="seller-history.html">Seller history</a>
@@ -63,6 +64,7 @@
     <section class="modal-box">
       <button class="close" data-close="details-modal" type="button">×</button>
       <img id="detail-image" alt="">
+      <div class="thumbs" id="detail-thumbs"></div>
       <h2 id="detail-title"></h2><p id="detail-price" class="price"></p>
       <p id="detail-description"></p><p id="detail-quality" class="seller"></p><p id="detail-seller" class="seller"></p>
       <button class="button" id="record-purchase" type="button">Record as purchased</button>
@@ -70,7 +72,7 @@
       <p class="note">Demo only: this does not process a payment or confirm a real purchase.</p>
     </section>
   </div>
-  <footer>Student Marketplace · RV University · Powered by Firebase</footer>
+  <footer>Campus Cart · RV University · Powered by Firebase</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
   <script type="module" src="src/app.js"></script>
 </body>
