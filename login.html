@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | Student Marketplace</title>
+  <link href="src/style.css" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+</head>
+<body data-page="login">
+  <header class="site-header">
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <nav aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="buy.html">Buy</a>
+      <a href="sell.html">Sell</a>
+      <a href="history.html">Purchase history</a>
+      <a href="seller-history.html">Seller history</a>
+      <a href="inquiries.html">Inquiries</a>
+    </nav>
+  </header>
+  <p class="storage-status" id="storage-status" role="status">Sign in with your student email.</p>
+  <main class="page">
+    <section class="panel">
+      <h1 id="login-title">Student login</h1>
+      <p>Your account is managed by Firebase Authentication. Passwords are never stored in this website's code or in your browser.</p>
+      <form class="form" id="login-form">
+        <label id="name-field" hidden>Your name<input name="name" autocomplete="name"></label>
+        <label>Student email<input name="email" type="email" autocomplete="email" required></label>
+        <label>Password<input name="password" type="password" minlength="6" autocomplete="current-password" required></label>
+        <button class="button" id="login-submit" type="submit">Log in</button>
+      </form>
+      <p>
+        <button class="link-button" id="mode-toggle" type="button">New here? Create an account</button>
+        <button class="link-button" id="forgot-password" type="button">Forgot password?</button>
+      </p>
+    </section>
+  </main>
+  <footer>Student Marketplace · RV University</footer>
+  <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

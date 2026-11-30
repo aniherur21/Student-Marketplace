@@ -1,0 +1,717 @@
+/*
+  Student Marketplace - Firebase version
+  --------------------------------------------------------------
+  QUICK CODE GUIDE:
+  - Firebase setup ................ top of this file (config is in src/firebase-config.js)
+  - Login / sign up / log out ..... setUpLogin(), updateNav()
+  - Listings (buy page) ........... loadListings(), renderListings(), showItemDetails()
+  - Buying an item ................ buyItem()            -> writes to "purchases", marks listing "sold"
+  - Selling an item ............... setUpSellForm()      -> writes to "listings"
+  - Purchase history .............. renderHistory()      -> reads "purchases"
+  - Seller history (NEW) .......... renderSellerHistory() -> reads "listings" + "inquiries" for the seller
+  - Inquiries ..................... setUpInquiryForm(), renderInquiries()
+
+  FIRESTORE COLLECTIONS
+  - users/{uid}      : name, email, savedItems[]
+  - listings/{id}    : title, price, category, quality, place, description, image,
+                       sellerUid, sellerName, status ("available" | "sold"),
+                       buyerUid, buyerName, soldMs, createdMs
+  - purchases/{id}   : buyerUid, buyerName, listingId, title, price, sellerUid, sellerName, place, createdMs
+  - inquiries/{id}   : fromUid, fromName, sellerUid, sellerName, listingId, listingTitle, message, createdMs
+
+  This file is an ES module, so every page loads it with <script type="module">.
+  Open the site through a local server (e.g. VS Code "Live Server"), not by double-clicking the HTML files.
+*/
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, updateProfile, sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, collection, doc, addDoc, getDoc, getDocs, setDoc, deleteDoc,
+  query, where, runTransaction, arrayUnion, arrayRemove
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+// ---------------------------------------------------------------
+// Basic helpers
+// ---------------------------------------------------------------
+function byId(id) { return document.getElementById(id); }
+
+// Build an element safely (textContent means user-typed text can never inject HTML).
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function formatPrice(price) { return "₹" + Number(price).toLocaleString("en-IN"); }
+function formatDate(ms) { return ms ? new Date(ms).toLocaleDateString("en-IN") : ""; }
+
+function showStatus(message) {
+  var status = byId("storage-status");
+  if (status) status.textContent = message;
+}
+
+// Turn Firebase error codes into messages a student can understand.
+function friendlyError(error) {
+  var code = error && error.code ? error.code : "";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") return "Incorrect email or password.";
+  if (code === "auth/email-already-in-use") return "An account with this email already exists. Try logging in instead.";
+  if (code === "auth/weak-password") return "Password must be at least 6 characters.";
+  if (code === "auth/invalid-email") return "That email address does not look right.";
+  if (code === "auth/too-many-requests") return "Too many attempts. Wait a minute and try again.";
+  if (code === "auth/network-request-failed") return "Network problem. Check your internet connection.";
+  if (code === "permission-denied") return "Firestore blocked this action. Check that firestore.rules is published in the Firebase console.";
+  return (error && error.message) ? error.message : "Something went wrong. Please try again.";
+}
+
+// ---------------------------------------------------------------
+// Firebase setup
+// ---------------------------------------------------------------
+var page = document.body.dataset.page;
+var configured = firebaseConfig.apiKey && firebaseConfig.apiKey.indexOf("YOUR_") !== 0;
+var auth = null;
+var db = null;
+
+if (configured) {
+  var firebaseApp = initializeApp(firebaseConfig);
+  auth = getAuth(firebaseApp);
+  db = getFirestore(firebaseApp);
+}
+
+// ---------------------------------------------------------------
+// App state
+// ---------------------------------------------------------------
+var currentUser = null;        // The signed-in Firebase user (or null).
+var savedItems = [];           // IDs of wishlist items for this user.
+var listings = [];             // All listings loaded from Firestore.
+var selectedCategory = "All items";
+var showingSaved = false;
+var activeListing = null;      // Listing currently open in the details popup.
+var wired = false;             // Make sure event listeners are only added once.
+var authBusy = false;          // True while sign-up is still saving the profile.
+
+var DEFAULT_IMAGE = "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=700&q=80";
+
+function displayName() {
+  if (!currentUser) return "";
+  return currentUser.displayName || currentUser.email.split("@")[0];
+}
+
+// ---------------------------------------------------------------
+// Navigation / login link
+// ---------------------------------------------------------------
+function updateNav() {
+  var link = byId("login-link");
+  if (!link) return;
+  if (currentUser) {
+    link.textContent = displayName() + " (log out)";
+    link.href = "#";
+  } else {
+    link.textContent = "Login";
+    link.href = "login.html";
+  }
+}
+
+function setUpLogoutLink() {
+  var link = byId("login-link");
+  if (!link) return;
+  link.addEventListener("click", async function (event) {
+    if (!currentUser) return; // Not signed in: let the link open login.html.
+    event.preventDefault();
+    await signOut(auth);
+    location.href = "index.html";
+  });
+}
+
+// Pages that need a login hide their content and show a notice until the student signs in.
+function applyLoginGate() {
+  var gated = document.querySelectorAll("[data-needs-login]");
+  var notice = byId("login-required");
+  for (var i = 0; i < gated.length; i++) gated[i].hidden = !currentUser;
+  if (notice) {
+    notice.hidden = !!currentUser;
+    var link = byId("login-required-link");
+    if (link) link.href = "login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "index.html");
+  }
+}
+
+// ---------------------------------------------------------------
+// Login / sign up
+// ---------------------------------------------------------------
+function nextPage() {
+  var next = new URLSearchParams(location.search).get("next");
+  return next && /^[a-z-]+\.html$/.test(next) ? next : "index.html";
+}
+
+function setUpLogin() {
+  var form = byId("login-form");
+  if (!form) return;
+  var mode = "login"; // "login" or "signup"
+
+  function updateMode() {
+    var signup = mode === "signup";
+    byId("name-field").hidden = !signup;
+    form.elements.name.required = signup;
+    byId("login-title").textContent = signup ? "Create your account" : "Student login";
+    byId("login-submit").textContent = signup ? "Create account" : "Log in";
+    byId("mode-toggle").textContent = signup ? "I already have an account" : "New here? Create an account";
+    form.elements.password.autocomplete = signup ? "new-password" : "current-password";
+  }
+  updateMode();
+
+  byId("mode-toggle").addEventListener("click", function () {
+    mode = mode === "login" ? "signup" : "login";
+    updateMode();
+  });
+
+  byId("forgot-password").addEventListener("click", async function () {
+    var email = form.elements.email.value.trim();
+    if (!email) { showStatus("Type your email above first, then click 'Forgot password'."); return; }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      showStatus("Password reset email sent. Check your inbox (and spam folder).");
+    } catch (error) { showStatus(friendlyError(error)); }
+  });
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    var email = form.elements.email.value.trim().toLowerCase();
+    var password = form.elements.password.value;
+    authBusy = true;
+    byId("login-submit").disabled = true;
+    try {
+      if (mode === "signup") {
+        var name = form.elements.name.value.trim();
+        var cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: name });
+        await setDoc(doc(db, "users", cred.user.uid), { name: name, email: email, savedItems: [], createdMs: Date.now() });
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+      location.href = nextPage();
+    } catch (error) {
+      authBusy = false;
+      byId("login-submit").disabled = false;
+      showStatus(friendlyError(error));
+    }
+  });
+}
+
+// ---------------------------------------------------------------
+// Listings (Firestore -> buy page)
+// ---------------------------------------------------------------
+async function loadListings() {
+  var snap = await getDocs(collection(db, "listings"));
+  listings = [];
+  snap.forEach(function (d) {
+    var item = d.data();
+    item.id = d.id;
+    listings.push(item);
+  });
+}
+
+function findListing(id) {
+  for (var i = 0; i < listings.length; i++) if (listings[i].id === id) return listings[i];
+  return null;
+}
+
+function isOwn(listing) { return currentUser && listing.sellerUid === currentUser.uid; }
+
+function buildCard(listing) {
+  var card = el("article", "listing");
+
+  var image = document.createElement("img");
+  image.src = listing.image || DEFAULT_IMAGE;
+  image.alt = listing.title;
+
+  var info = el("div", "listing-info");
+
+  var heart = el("button", "save", savedItems.indexOf(listing.id) === -1 ? "♡" : "♥");
+  heart.type = "button";
+  heart.setAttribute("aria-label", "Save item");
+  heart.addEventListener("click", function () { toggleSaved(listing.id); });
+
+  var title = el("button", "title details", listing.title);
+  title.type = "button";
+  title.addEventListener("click", function () { showItemDetails(listing); });
+
+  var price = el("p", "price", formatPrice(listing.price));
+  var seller = el("p", "seller", listing.sellerName + " · RVU " + listing.place);
+  if (isOwn(listing)) seller.appendChild(el("span", "badge", "Your listing"));
+
+  info.appendChild(heart);
+  info.appendChild(title);
+  info.appendChild(price);
+  info.appendChild(seller);
+  card.appendChild(image);
+  card.appendChild(info);
+  return card;
+}
+
+// Filter, sort and draw the cards. Called after every search / filter / sort change.
+function renderListings() {
+  var grid = byId("listing-grid");
+  if (!grid) return;
+  var search = byId("search-input").value.trim().toLowerCase();
+  var order = byId("sort").value;
+
+  var shown = listings.filter(function (l) {
+    if (l.status !== "available") return false;
+    if (selectedCategory !== "All items" && l.category !== selectedCategory) return false;
+    if (showingSaved && savedItems.indexOf(l.id) === -1) return false;
+    return l.title.toLowerCase().indexOf(search) !== -1;
+  });
+
+  shown.sort(function (a, b) {
+    if (order === "low") return a.price - b.price;
+    if (order === "high") return b.price - a.price;
+    return b.createdMs - a.createdMs; // newest first
+  });
+
+  grid.innerHTML = "";
+  shown.forEach(function (l) { grid.appendChild(buildCard(l)); });
+  byId("empty-message").hidden = shown.length > 0;
+  byId("saved-count").textContent = savedItems.length;
+}
+
+async function toggleSaved(id) {
+  if (!currentUser) { location.href = "login.html?next=buy.html"; return; }
+  var ref = doc(db, "users", currentUser.uid);
+  var index = savedItems.indexOf(id);
+  try {
+    if (index === -1) {
+      await setDoc(ref, { savedItems: arrayUnion(id) }, { merge: true });
+      savedItems.push(id);
+    } else {
+      await setDoc(ref, { savedItems: arrayRemove(id) }, { merge: true });
+      savedItems.splice(index, 1);
+    }
+    renderListings();
+  } catch (error) { showStatus(friendlyError(error)); }
+}
+
+function showItemDetails(listing) {
+  activeListing = listing;
+  byId("detail-image").src = listing.image || DEFAULT_IMAGE;
+  byId("detail-image").alt = listing.title;
+  byId("detail-title").textContent = listing.title;
+  byId("detail-price").textContent = formatPrice(listing.price);
+  byId("detail-description").textContent = listing.description;
+  byId("detail-quality").textContent = "Quality: " + (listing.quality || "Good");
+  byId("detail-seller").textContent = listing.sellerName + " · " + listing.place;
+  byId("ask-about-item").href = "inquiries.html?item=" + encodeURIComponent(listing.id);
+
+  var buyButton = byId("record-purchase");
+  var own = isOwn(listing);
+  buyButton.disabled = own;
+  buyButton.textContent = own ? "This is your listing" : "Record as purchased";
+  byId("details-modal").hidden = false;
+}
+
+// ---------------------------------------------------------------
+// Buying: one transaction does two things together:
+//   1) marks the listing as sold, 2) adds a record to "purchases".
+// If someone else bought it first, the transaction fails and nothing is saved.
+// ---------------------------------------------------------------
+async function buyItem(listing) {
+  if (!currentUser) { location.href = "login.html?next=buy.html"; return; }
+  var listingRef = doc(db, "listings", listing.id);
+  var purchaseRef = doc(collection(db, "purchases"));
+  var now = Date.now();
+
+  await runTransaction(db, async function (tx) {
+    var snap = await tx.get(listingRef);
+    if (!snap.exists() || snap.data().status !== "available") throw new Error("This item is no longer available.");
+    var item = snap.data();
+    if (item.sellerUid === currentUser.uid) throw new Error("You cannot buy your own listing.");
+
+    tx.update(listingRef, { status: "sold", buyerUid: currentUser.uid, buyerName: displayName(), soldMs: now });
+    tx.set(purchaseRef, {
+      buyerUid: currentUser.uid, buyerName: displayName(),
+      listingId: listing.id, title: item.title, price: item.price,
+      sellerUid: item.sellerUid, sellerName: item.sellerName, place: item.place,
+      createdMs: now
+    });
+  });
+}
+
+function setUpPurchaseButton() {
+  var button = byId("record-purchase");
+  if (!button) return;
+  button.addEventListener("click", async function () {
+    if (!activeListing) return;
+    button.disabled = true;
+    try {
+      await buyItem(activeListing);
+      byId("details-modal").hidden = true;
+      // Also remove it from the wishlist if it was saved.
+      if (savedItems.indexOf(activeListing.id) !== -1) {
+        savedItems.splice(savedItems.indexOf(activeListing.id), 1);
+        setDoc(doc(db, "users", currentUser.uid), { savedItems: arrayRemove(activeListing.id) }, { merge: true });
+      }
+      await loadListings();
+      renderListings();
+      alert("Demo purchase added to your history. The item was removed from listings. No payment was made.");
+    } catch (error) {
+      byId("details-modal").hidden = true;
+      alert(friendlyError(error));
+      await loadListings();
+      renderListings();
+    }
+  });
+}
+
+// ---------------------------------------------------------------
+// Purchase history (what I bought)
+// ---------------------------------------------------------------
+async function renderHistory() {
+  var list = byId("history-list");
+  if (!list || !currentUser) return;
+  list.innerHTML = "";
+  try {
+    var snap = await getDocs(query(collection(db, "purchases"), where("buyerUid", "==", currentUser.uid)));
+    var rows = [];
+    snap.forEach(function (d) { rows.push(d.data()); });
+    rows.sort(function (a, b) { return b.createdMs - a.createdMs; });
+
+    rows.forEach(function (p) {
+      var row = el("article", "item-row");
+      row.appendChild(el("strong", "", p.title));
+      row.appendChild(el("p", "", formatPrice(p.price) + " · bought from " + p.sellerName + " · " + formatDate(p.createdMs)));
+      row.appendChild(el("p", "seller", "Meetup spot: " + p.place));
+      list.appendChild(row);
+    });
+    byId("history-empty").hidden = rows.length > 0;
+  } catch (error) { showStatus(friendlyError(error)); }
+}
+
+// ---------------------------------------------------------------
+// Seller history (NEW): everything I listed, what sold, and who asked about it
+// ---------------------------------------------------------------
+async function renderSellerHistory() {
+  var list = byId("seller-list");
+  if (!list || !currentUser) return;
+  list.innerHTML = "";
+  try {
+    var snap = await getDocs(query(collection(db, "listings"), where("sellerUid", "==", currentUser.uid)));
+    var mine = [];
+    snap.forEach(function (d) { var item = d.data(); item.id = d.id; mine.push(item); });
+    mine.sort(function (a, b) { return b.createdMs - a.createdMs; });
+
+    var soldCount = 0, earned = 0;
+    mine.forEach(function (l) { if (l.status === "sold") { soldCount++; earned += Number(l.price); } });
+    byId("stat-listed").textContent = mine.length;
+    byId("stat-active").textContent = mine.length - soldCount;
+    byId("stat-sold").textContent = soldCount;
+    byId("stat-earned").textContent = formatPrice(earned);
+
+    mine.forEach(function (l) {
+      var sold = l.status === "sold";
+      var row = el("article", "item-row");
+      var heading = el("strong", "", l.title);
+      heading.appendChild(el("span", sold ? "badge sold" : "badge", sold ? "Sold" : "Available"));
+      row.appendChild(heading);
+      row.appendChild(el("p", "", formatPrice(l.price) + " · " + l.category + " · listed " + formatDate(l.createdMs)));
+      if (sold) {
+        row.appendChild(el("p", "", "Sold to " + l.buyerName + " on " + formatDate(l.soldMs) + " · meet at " + l.place));
+      } else {
+        var actions = el("div", "row-actions");
+        var remove = el("button", "button small danger", "Remove listing");
+        remove.type = "button";
+        remove.addEventListener("click", async function () {
+          if (!confirm("Remove \"" + l.title + "\" from the marketplace?")) return;
+          try { await deleteDoc(doc(db, "listings", l.id)); renderSellerHistory(); }
+          catch (error) { showStatus(friendlyError(error)); }
+        });
+        actions.appendChild(remove);
+        row.appendChild(actions);
+      }
+      list.appendChild(row);
+    });
+    byId("seller-empty").hidden = mine.length > 0;
+
+    // Messages other students sent about my items.
+    var received = byId("received-list");
+    received.innerHTML = "";
+    var inqSnap = await getDocs(query(collection(db, "inquiries"), where("sellerUid", "==", currentUser.uid)));
+    var inquiries = [];
+    inqSnap.forEach(function (d) { inquiries.push(d.data()); });
+    inquiries.sort(function (a, b) { return b.createdMs - a.createdMs; });
+    inquiries.forEach(function (q) {
+      var row = el("article", "item-row");
+      row.appendChild(el("strong", "", q.listingTitle));
+      row.appendChild(el("p", "", q.message));
+      row.appendChild(el("p", "seller", "From " + q.fromName + " · " + formatDate(q.createdMs)));
+      received.appendChild(row);
+    });
+    byId("received-empty").hidden = inquiries.length > 0;
+  } catch (error) { showStatus(friendlyError(error)); }
+}
+
+// ---------------------------------------------------------------
+// Selling: add a new listing to Firestore
+// ---------------------------------------------------------------
+
+// Shrink the chosen photo so it fits comfortably inside a Firestore document (limit 1 MB).
+function resizeImage(file, maxSide, quality) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = reject;
+      img.onload = function () {
+        var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+var uploadedImage = "";
+
+function setUpSellForm() {
+  var form = byId("sell-form");
+  if (!form) return;
+
+  form.elements.photo.addEventListener("change", async function () {
+    var file = this.files[0];
+    if (!file) return;
+    if (file.size > 8000000) {
+      showStatus("Choose an image smaller than 8 MB.");
+      this.value = "";
+      return;
+    }
+    try {
+      uploadedImage = await resizeImage(file, 800, 0.75);
+      byId("photo-preview").src = uploadedImage;
+      byId("photo-preview").hidden = false;
+    } catch (error) { showStatus("Could not read that image. Try a different file."); }
+  });
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!currentUser) { location.href = "login.html?next=sell.html"; return; }
+    if (!form.reportValidity()) return;
+
+    var button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+      await addDoc(collection(db, "listings"), {
+        title: form.elements.title.value.trim(),
+        price: Number(form.elements.price.value),
+        category: form.elements.category.value,
+        quality: form.elements.quality.value,
+        sellerName: form.elements.seller.value.trim() || displayName(),
+        place: form.elements.place.value.trim(),
+        description: form.elements.description.value.trim(),
+        image: uploadedImage || DEFAULT_IMAGE,
+        sellerUid: currentUser.uid,
+        status: "available",
+        createdMs: Date.now()
+      });
+      form.reset();
+      form.elements.seller.value = displayName();
+      uploadedImage = "";
+      byId("photo-preview").hidden = true;
+      showStatus("Your listing is posted. See it on the Buy page or in your Seller history.");
+    } catch (error) { showStatus(friendlyError(error)); }
+    button.disabled = false;
+  });
+}
+
+// ---------------------------------------------------------------
+// Inquiries
+// ---------------------------------------------------------------
+function fillInquiryChoices() {
+  var select = byId("inquiry-listing");
+  if (!select) return;
+  select.innerHTML = "";
+  listings
+    .filter(function (l) { return l.status === "available" && !isOwn(l); })
+    .sort(function (a, b) { return b.createdMs - a.createdMs; })
+    .forEach(function (l) {
+      var option = el("option", "", l.title + " (" + l.sellerName + ")");
+      option.value = l.id;
+      select.appendChild(option);
+    });
+  var wanted = new URLSearchParams(location.search).get("item");
+  if (wanted) select.value = wanted;
+}
+
+async function renderInquiries() {
+  var list = byId("inquiry-list");
+  if (!list || !currentUser) return;
+  list.innerHTML = "";
+  try {
+    var snap = await getDocs(query(collection(db, "inquiries"), where("fromUid", "==", currentUser.uid)));
+    var rows = [];
+    snap.forEach(function (d) { rows.push(d.data()); });
+    rows.sort(function (a, b) { return b.createdMs - a.createdMs; });
+    rows.forEach(function (q) {
+      var row = el("article", "item-row");
+      row.appendChild(el("strong", "", q.listingTitle));
+      row.appendChild(el("p", "", q.message));
+      row.appendChild(el("p", "seller", "To " + q.sellerName + " · " + formatDate(q.createdMs)));
+      list.appendChild(row);
+    });
+    byId("inquiry-empty").hidden = rows.length > 0;
+  } catch (error) { showStatus(friendlyError(error)); }
+}
+
+function setUpInquiryForm() {
+  var form = byId("inquiry-form");
+  if (!form) return;
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!currentUser) { location.href = "login.html?next=inquiries.html"; return; }
+    var listing = findListing(form.elements.listing.value);
+    if (!listing) { showStatus("That item could not be found. Choose an item from the list."); return; }
+    try {
+      await addDoc(collection(db, "inquiries"), {
+        fromUid: currentUser.uid, fromName: displayName(),
+        sellerUid: listing.sellerUid, sellerName: listing.sellerName,
+        listingId: listing.id, listingTitle: listing.title,
+        message: form.elements.message.value.trim(),
+        createdMs: Date.now()
+      });
+      form.reset();
+      fillInquiryChoices();
+      showStatus("Inquiry sent.");
+      renderInquiries();
+    } catch (error) { showStatus(friendlyError(error)); }
+  });
+}
+
+// ---------------------------------------------------------------
+// Popup open / close
+// ---------------------------------------------------------------
+function setUpModals() {
+  var closeButtons = document.querySelectorAll("[data-close]");
+  for (var i = 0; i < closeButtons.length; i++) {
+    closeButtons[i].addEventListener("click", function () { byId(this.dataset.close).hidden = true; });
+  }
+  var modals = document.querySelectorAll(".modal");
+  for (var j = 0; j < modals.length; j++) {
+    modals[j].addEventListener("click", function (event) { if (event.target === this) this.hidden = true; });
+  }
+}
+
+// ---------------------------------------------------------------
+// Page start-up
+// ---------------------------------------------------------------
+
+// Runs once per page load: attach every button / form listener.
+function wirePage() {
+  if (wired) return;
+  wired = true;
+  setUpLogoutLink();
+  setUpModals();
+  setUpLogin();
+  setUpSellForm();
+  setUpInquiryForm();
+  setUpPurchaseButton();
+
+  if (page === "buy") {
+    byId("search-input").addEventListener("input", renderListings);
+    byId("search-form").addEventListener("submit", function (event) { event.preventDefault(); renderListings(); });
+    byId("sort").addEventListener("change", renderListings);
+    byId("saved-button").addEventListener("click", function () { showingSaved = !showingSaved; renderListings(); });
+
+    var categoryButtons = document.querySelectorAll(".category-buttons [data-category]");
+    for (var i = 0; i < categoryButtons.length; i++) {
+      categoryButtons[i].addEventListener("click", function () {
+        selectedCategory = this.dataset.category;
+        for (var j = 0; j < categoryButtons.length; j++) categoryButtons[j].classList.remove("active");
+        this.classList.add("active");
+        renderListings();
+      });
+    }
+  }
+}
+
+// Runs every time the login state changes: (re)load data and redraw.
+async function refreshPage() {
+  updateNav();
+  applyLoginGate();
+
+  // Login page: if already signed in, skip straight on (unless sign-up is still saving).
+  if (page === "login" && currentUser && !authBusy) { location.href = nextPage(); return; }
+
+  try {
+    if (page === "buy" || page === "inquiries") await loadListings();
+    if (page === "buy") renderListings();
+    if (page === "sell" && currentUser && byId("sell-form").elements.seller.value === "") byId("sell-form").elements.seller.value = displayName();
+    if (page === "inquiries") { fillInquiryChoices(); renderInquiries(); }
+    if (page === "history") renderHistory();
+    if (page === "seller-history") renderSellerHistory();
+  } catch (error) { showStatus(friendlyError(error)); }
+}
+
+function startPage() {
+  if (!configured) {
+    showStatus("Firebase is not set up yet. Open src/firebase-config.js and paste your Firebase web app config.");
+    return;
+  }
+  wirePage();
+  onAuthStateChanged(auth, async function (user) {
+    currentUser = user;
+    savedItems = [];
+    if (user) {
+      try {
+        var snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists() && Array.isArray(snap.data().savedItems)) savedItems = snap.data().savedItems;
+      } catch (error) { /* wishlist just starts empty */ }
+    }
+    refreshPage();
+  });
+}
+
+startPage();
+
+// ---------------------------------------------------------------
+// OPTIONAL: fill the marketplace with your 9 original sample items.
+// 1) Log in on the site  2) open the browser console (F12)  3) type: seedSampleListings()
+// They are created as YOUR listings (you can remove them from Seller history).
+// ---------------------------------------------------------------
+window.seedSampleListings = async function () {
+  if (!currentUser) { console.log("Log in first."); return; }
+  var img = {
+    lab: "https://images.unsplash.com/photo-1581092334651-ddf26d9a09d0?auto=format&fit=crop&w=700&q=80",
+    books: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=700&q=80",
+    math: "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=700&q=80",
+    calc: "https://images.unsplash.com/photo-1587145820266-a5951ee6f620?auto=format&fit=crop&w=700&q=80",
+    work: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=700&q=80",
+    sci: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=700&q=80"
+  };
+  var samples = [
+    ["Electrical and Electronics Lab Kit", "Lab equipment", 450, "Srikar", "Science Block", "Breadboard, jumper wires, LEDs, and resistors for electrical engineering practicals.", img.lab],
+    ["Constitution of India course reader", "Textbooks", 250, "Sahil", "Library", "Course reader for the Constitution of India and Professional Ethics.", img.books],
+    ["Discrete Mathematics textbook", "Textbooks", 300, "Naman", "Academic Block A", "Used textbook with worked examples for discrete mathematics and set theory.", img.math],
+    ["Scientific calculator", "Calculators", 700, "Anirudh", "Student Centre", "Working scientific calculator for maths exercises and engineering calculations.", img.calc],
+    ["English Communication workbook", "Textbooks", 200, "Priya", "Library", "Workbook with writing, presentation, and discussion exercises.", img.work],
+    ["Exploring Science experiment kit", "Lab equipment", 400, "Aarav", "Science Block", "Reusable magnifier and measuring tools for science activities.", img.sci],
+    ["Programming in C textbook", "Textbooks", 300, "Naman", "Academic Block A", "Beginner C programming book covering functions, arrays, and pointers.", img.books],
+    ["Web Technology guide", "Textbooks", 300, "Sahil", "Library", "A guide to HTML, CSS, and JavaScript for Web Technology.", img.math],
+    ["Design Thinking workbook", "Textbooks", 250, "Srikar", "Student Centre", "Workbook for brainstorming, prototyping, and design thinking activities.", img.work]
+  ];
+  for (var i = 0; i < samples.length; i++) {
+    var s = samples[i];
+    await addDoc(collection(db, "listings"), {
+      title: s[0], category: s[1], price: s[2], sellerName: s[3], place: s[4], description: s[5], image: s[6],
+      quality: "Good", sellerUid: currentUser.uid, status: "available", createdMs: Date.now() - i * 1000
+    });
+  }
+  console.log("Added " + samples.length + " sample listings. Refresh the Buy page.");
+};

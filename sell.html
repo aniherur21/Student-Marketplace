@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sell an item | Student Marketplace</title>
+  <link href="src/style.css" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+</head>
+<body data-page="sell">
+  <header class="site-header">
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <nav aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="buy.html">Buy</a>
+      <a href="history.html">Purchase history</a>
+      <a href="seller-history.html">Seller history</a>
+      <a href="inquiries.html">Inquiries</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button" href="login.html" id="login-link">Login</a>
+    </div>
+  </header>
+  <p class="storage-status" id="storage-status" role="status">Add item details and post your listing for other students.</p>
+  <main class="page">
+    <p class="eyebrow">PASS IT ON TO ANOTHER STUDENT</p>
+    <h1>Sell an item</h1>
+    <p>Share a used textbook, calculator, or lab supply with the RV University community.</p>
+    <!-- Shown only when logged out; src/app.js fills in the link. -->
+    <section class="panel login-required" id="login-required" hidden>
+      <p>You need an account to sell items. <a id="login-required-link" href="login.html">Log in or create an account</a> to continue.</p>
+    </section>
+    <section class="panel" data-needs-login hidden>
+      <form class="form" id="sell-form">
+        <label>Item name<input name="title" required maxlength="120"></label>
+        <label>Price in rupees<input name="price" type="number" min="1" required></label>
+        <label>Category<select name="category"><option>Textbooks</option><option>Calculators</option><option>Lab equipment</option></select></label>
+        <label>Item quality<select name="quality" required><option value="" selected disabled>Choose item quality</option><option>Like new</option><option>Good</option><option>Fair</option><option>Needs repair</option></select></label>
+        <label>Your name<input name="seller" required></label>
+        <label>Campus meetup spot<input name="place" required></label>
+        <label>Item details<textarea name="description" required></textarea></label>
+        <label>Item photo<input name="photo" type="file" accept="image/*"></label>
+        <img id="photo-preview" class="preview" alt="Selected item preview" hidden>
+        <p class="note">Photo upload is optional. Photos are resized automatically before saving.</p>
+        <button class="button" type="submit">Post listing</button>
+      </form>
+    </section>
+  </main>
+  <footer>Student Marketplace · RV University · Powered by Firebase</footer>
+  <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

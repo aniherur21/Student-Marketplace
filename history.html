@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Purchase history | Student Marketplace</title>
+  <link href="src/style.css" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+</head>
+<body data-page="history">
+  <header class="site-header">
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <nav aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="buy.html">Buy</a>
+      <a href="sell.html">Sell</a>
+      <a href="seller-history.html">Seller history</a>
+      <a href="inquiries.html">Inquiries</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button" href="login.html" id="login-link">Login</a>
+    </div>
+  </header>
+  <p class="storage-status" id="storage-status" role="status">Your purchases are saved in your account.</p>
+  <main class="page">
+    <h1>Purchase history</h1>
+    <p class="note">A record of items you marked as purchased. No payment is processed.</p>
+    <!-- Shown only when logged out; src/app.js fills in the link. -->
+    <section class="panel login-required" id="login-required" hidden>
+      <p>Log in to see your purchases. <a id="login-required-link" href="login.html">Log in or create an account</a> to continue.</p>
+    </section>
+    <div data-needs-login hidden>
+      <div id="history-list"></div>
+      <p id="history-empty" hidden>You have not purchased anything yet. <a href="buy.html">Browse items</a>.</p>
+    </div>
+  </main>
+  <footer>Student Marketplace · RV University</footer>
+  <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

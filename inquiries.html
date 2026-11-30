@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inquiries | Student Marketplace</title>
+  <link href="src/style.css" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+</head>
+<body data-page="inquiries">
+  <header class="site-header">
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <nav aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="buy.html">Buy</a>
+      <a href="sell.html">Sell</a>
+      <a href="history.html">Purchase history</a>
+      <a href="seller-history.html">Seller history</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button" href="login.html" id="login-link">Login</a>
+    </div>
+  </header>
+  <p class="storage-status" id="storage-status" role="status">Inquiries are saved in your account.</p>
+  <main class="page">
+    <h1>Seller inquiries</h1>
+    <p class="note">Send a message to a seller. They will see it in their Seller history page.</p>
+    <!-- Shown only when logged out; src/app.js fills in the link. -->
+    <section class="panel login-required" id="login-required" hidden>
+      <p>You need an account to message sellers. <a id="login-required-link" href="login.html">Log in or create an account</a> to continue.</p>
+    </section>
+    <div data-needs-login hidden>
+      <section class="panel">
+        <form class="form" id="inquiry-form">
+          <label>Item<select name="listing" id="inquiry-listing" required></select></label>
+          <label>Message<textarea name="message" required placeholder="Ask the seller about this item"></textarea></label>
+          <button class="button" type="submit">Send inquiry</button>
+        </form>
+      </section>
+      <h2 class="inquiry-heading">Your sent inquiries</h2>
+      <div id="inquiry-list"></div>
+      <p id="inquiry-empty" hidden>You have not sent any inquiries yet.</p>
+    </div>
+  </main>
+  <footer>Student Marketplace · RV University</footer>
+  <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

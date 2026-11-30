@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buy course items | Student Marketplace</title>
+  <link href="src/style.css" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+</head>
+<body data-page="buy">
+  <header class="site-header">
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <nav aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="sell.html">Sell</a>
+      <a href="history.html">Purchase history</a>
+      <a href="seller-history.html">Seller history</a>
+      <a href="inquiries.html">Inquiries</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button" href="login.html" id="login-link">Login</a>
+    </div>
+  </header>
+  <p class="storage-status" id="storage-status" role="status">Listings are loaded live from Firebase.</p>
+  <main class="page">
+    <p class="eyebrow">THE RV UNIVERSITY STUDENT MARKETPLACE</p>
+    <h1>Find your next course essential</h1>
+    <p>Browse affordable items listed by other RV University students.</p>
+    <form class="search" id="search-form">
+      <input id="search-input" type="search" placeholder="Search items" aria-label="Search course items">
+      <button class="button" type="submit">Search</button>
+    </form>
+
+    <section>
+      <h2>Browse categories</h2>
+      <div class="category-buttons">
+        <button class="active" data-category="All items">All items</button>
+        <button data-category="Textbooks">Textbooks</button>
+        <button data-category="Calculators">Calculators</button>
+        <button data-category="Lab equipment">Lab equipment</button>
+        <button id="saved-button" type="button">Saved <span id="saved-count">0</span></button>
+      </div>
+    </section>
+
+    <section id="listings">
+      <div class="section-heading">
+        <h2>Items for your courses</h2>
+        <div class="filters">
+          <select id="sort" aria-label="Sort items">
+            <option value="newest">Newest first</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+          </select>
+        </div>
+      </div>
+      <!-- Cards are created by renderListings() in src/app.js from the Firestore "listings" collection. -->
+      <div class="listing-grid" id="listing-grid"></div>
+      <p id="empty-message" hidden>No items found. Try a different search or category.</p>
+    </section>
+  </main>
+
+  <div class="modal" id="details-modal" hidden>
+    <section class="modal-box">
+      <button class="close" data-close="details-modal" type="button">×</button>
+      <img id="detail-image" alt="">
+      <h2 id="detail-title"></h2><p id="detail-price" class="price"></p>
+      <p id="detail-description"></p><p id="detail-quality" class="seller"></p><p id="detail-seller" class="seller"></p>
+      <button class="button" id="record-purchase" type="button">Record as purchased</button>
+      <a class="button secondary" id="ask-about-item" href="inquiries.html">Send an inquiry</a>
+      <p class="note">Demo only: this does not process a payment or confirm a real purchase.</p>
+    </section>
+  </div>
+  <footer>Student Marketplace · RV University · Powered by Firebase</footer>
+  <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
