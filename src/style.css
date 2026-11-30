@@ -637,3 +637,10 @@ footer {
   border-radius: 50%; /* Keeps the round logo round. */
   box-shadow: 0 4px 12px #174b3a30; /* Soft lift. */
 }
+
+/* ===== Multiple photos ===== */
+.preview-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; } /* Row of selected-photo previews on the Sell form. */
+.preview-row .preview { width: 110px; height: 90px; max-width: none; max-height: none; margin-top: 0; }
+.thumbs { display: flex; gap: 8px; margin: -4px 0 14px; } /* Small clickable photos under the big one in the item popup. */
+.thumb { width: 64px; height: 52px; object-fit: cover; border-radius: 8px; border: 2px solid transparent; opacity: .7; cursor: pointer; }
+.thumb.active { border-color: var(--gold); opacity: 1; }
