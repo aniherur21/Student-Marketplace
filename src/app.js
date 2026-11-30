@@ -1,5 +1,5 @@
 /*
-  CAMPUS CART - Firebase version
+  STUDENT MARKETPLACE - Firebase version
   --------------------------------------------------------------
   QUICK CODE GUIDE:
   - Firebase setup ................ top of this file (config is in src/firebase-config.js)
