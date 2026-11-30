@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login | Student Marketplace</title>
-  <link href="src/style.css" rel="stylesheet">
+  <title>Login | Campus Cart</title>
   <link rel="icon" type="image/svg+xml" href="src/logo.svg">
+  <link href="src/style.css" rel="stylesheet">
 </head>
 <body data-page="login">
   <header class="site-header">
-    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
+    <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Campus Cart</span></a>
     <nav aria-label="Main navigation">
       <a href="index.html">Home</a>
       <a href="buy.html">Buy</a>
@@ -18,6 +18,9 @@
       <a href="seller-history.html">Seller history</a>
       <a href="inquiries.html">Inquiries</a>
     </nav>
+    <div class="header-actions">
+      <a class="button" href="login.html" id="login-link">Login</a>
+    </div>
   </header>
   <p class="storage-status" id="storage-status" role="status">Sign in with your student email.</p>
   <main class="page">
@@ -34,9 +37,10 @@
         <button class="link-button" id="mode-toggle" type="button">New here? Create an account</button>
         <button class="link-button" id="forgot-password" type="button">Forgot password?</button>
       </p>
+      <p class="note" id="login-message" role="status"></p>
     </section>
   </main>
-  <footer>Student Marketplace · RV University</footer>
+  <footer>Campus Cart · RV University</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
   <script type="module" src="src/app.js"></script>
 </body>
