@@ -692,3 +692,6 @@ footer {
 .toast-close { border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 0 2px; }
 .toast.leaving { opacity: 0; transform: translateY(-8px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+
+/* Links that only appear when logged in (see updateNav in app.js). */
+[data-auth-only][hidden] { display: none !important; }
