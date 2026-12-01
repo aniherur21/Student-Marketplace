@@ -15,6 +15,7 @@
       <a href="buy.html">Buy</a>
       <a href="sell.html">Sell</a>
       <a href="history.html" data-auth-only hidden>Purchase history</a>
+      <a href="seller-history.html" data-auth-only hidden>Seller history</a>
       <a href="inquiries.html" data-auth-only hidden>Inquiries</a>
     </nav>
     <div class="header-actions">
@@ -24,7 +25,7 @@
   <main class="page">
     <p class="eyebrow">YOUR SELLING ACTIVITY</p>
     <h1>Seller history</h1>
-    <p class="note">Items you listed, which ones sold and to whom, and messages from interested buyers.</p>
+    <p class="note">Review the items you listed and see which ones have sold.</p>
     <!-- Shown only when logged out; src/app.js fills in the link. -->
     <section class="panel login-required" id="login-required" hidden>
       <p>Log in to see the items you have listed. <a id="login-required-link" href="login.html">Log in or create an account</a> to continue.</p>
@@ -41,9 +42,6 @@
       <div id="seller-list"></div>
       <p id="seller-empty" hidden>You have not listed anything yet. <a href="sell.html">List an item</a>.</p>
 
-      <h2 class="inquiry-heading">Inquiries about your items</h2>
-      <div id="received-list"></div>
-      <p id="received-empty" hidden>No one has sent you an inquiry yet.</p>
     </div>
   </main>
   <footer>Student Marketplace · RV University</footer>
