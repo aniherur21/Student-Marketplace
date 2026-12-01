@@ -673,7 +673,7 @@ async function renderInquiries() {
     sentSnap.forEach(function (d) { sent.push(d.data()); });
     sent.sort(function (a, b) { return b.createdMs - a.createdMs; });
     sent.forEach(function (q) {
-      var row = el("article", "item-row");
+      var row = el("article", "item-row inquiry-message inquiry-sent");
       row.appendChild(el("strong", "", q.listingTitle));
       row.appendChild(el("p", "", q.message));
       row.appendChild(el("p", "seller", "To " + q.sellerName + " · " + formatDate(q.createdMs)));
@@ -686,7 +686,7 @@ async function renderInquiries() {
     receivedSnap.forEach(function (d) { received.push(d.data()); });
     received.sort(function (a, b) { return b.createdMs - a.createdMs; });
     received.forEach(function (q) {
-      var row = el("article", "item-row");
+      var row = el("article", "item-row inquiry-message inquiry-received");
       row.appendChild(el("strong", "", q.listingTitle));
       row.appendChild(el("p", "", q.message));
       var from = el("p", "seller", "From " + q.fromName + " · ");
