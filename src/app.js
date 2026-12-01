@@ -118,8 +118,10 @@ if (configured) {
 // ---------------------------------------------------------------
 var currentUser = null;        // The signed-in Firebase user (or null).
 var listings = [];             // All listings loaded from Firestore.
+var requests = [];             // Open item requests loaded from Firestore.
 var selectedCategory = "All items";
 var activeListing = null;      // Listing currently open in the details popup.
+var activeRequest = null;      // Request being answered in the contact popup.
 var wired = false;             // Make sure event listeners are only added once.
 var authBusy = false;          // True while sign-up is still saving the profile.
 
@@ -258,6 +260,17 @@ async function loadListings() {
   });
 }
 
+// Load open requests so students can see what others are looking for.
+async function loadRequests() {
+  var snap = await getDocs(query(collection(db, "requests"), where("status", "==", "open")));
+  requests = [];
+  snap.forEach(function (d) {
+    var request = d.data();
+    request.id = d.id;
+    requests.push(request);
+  });
+}
+
 function findListing(id) {
   for (var i = 0; i < listings.length; i++) if (listings[i].id === id) return listings[i];
   return null;
@@ -319,6 +332,59 @@ function renderListings() {
   grid.innerHTML = "";
   shown.forEach(function (l) { grid.appendChild(buildCard(l)); });
   byId("empty-message").hidden = shown.length > 0;
+}
+
+function renderRequests() {
+  var list = byId("request-list");
+  if (!list) return;
+  list.innerHTML = "";
+  requests.sort(function (a, b) { return b.createdMs - a.createdMs; });
+
+  requests.forEach(function (request) {
+    var row = el("article", "item-row");
+    row.appendChild(el("strong", "", request.title));
+    var budget = request.budget === null ? "" : " · Budget up to " + formatPrice(request.budget);
+    row.appendChild(el("p", "", request.category + budget));
+    row.appendChild(el("p", "", request.description));
+    row.appendChild(el("p", "seller", "Requested by " + request.requesterName + " · " + formatDate(request.createdMs)));
+
+    var actions = el("div", "row-actions");
+    if (currentUser && request.requesterUid === currentUser.uid) {
+      var remove = el("button", "button small danger", "Remove request");
+      remove.type = "button";
+      remove.addEventListener("click", async function () {
+        if (!confirm("Remove your request for \"" + request.title + "\"?")) return;
+        try {
+          await deleteDoc(doc(db, "requests", request.id));
+          await loadRequests();
+          renderRequests();
+          showStatus("Your item request was removed.", "success");
+        } catch (error) { showStatus(friendlyError(error), "error"); }
+      });
+      actions.appendChild(remove);
+    } else {
+      var respond = el("button", "button small", "I can help");
+      respond.type = "button";
+      respond.addEventListener("click", function () { respondToRequest(request); });
+      actions.appendChild(respond);
+    }
+    row.appendChild(actions);
+    list.appendChild(row);
+  });
+  byId("request-empty").hidden = requests.length > 0;
+}
+
+function respondToRequest(request) {
+  if (!currentUser) {
+    location.href = "login.html?next=buy.html";
+    return;
+  }
+  if (request.requesterUid === currentUser.uid) return;
+
+  activeRequest = request;
+  byId("request-response-title").textContent = request.title + " · Requested by " + request.requesterName;
+  byId("request-response-form").reset();
+  byId("request-response-modal").hidden = false;
 }
 
 function showItemDetails(listing) {
@@ -662,6 +728,65 @@ function setUpInquiryForm() {
   });
 }
 
+function setUpRequestForm() {
+  var form = byId("request-form");
+  if (!form) return;
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!currentUser) {
+      location.href = "login.html?next=buy.html";
+      return;
+    }
+
+    var budget = form.elements.budget.value;
+    try {
+      await addDoc(collection(db, "requests"), {
+        title: form.elements.title.value.trim(),
+        category: form.elements.category.value,
+        description: form.elements.description.value.trim(),
+        budget: budget === "" ? null : Number(budget),
+        requesterUid: currentUser.uid,
+        requesterName: displayName(),
+        status: "open",
+        createdMs: Date.now()
+      });
+      form.reset();
+      await loadRequests();
+      renderRequests();
+      showStatus("Your item request was posted.", "success");
+    } catch (error) { showStatus(friendlyError(error), "error"); }
+  });
+}
+
+function setUpRequestResponseForm() {
+  var form = byId("request-response-form");
+  if (!form) return;
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!currentUser || !activeRequest) return;
+    var button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      await addDoc(collection(db, "inquiries"), {
+        fromUid: currentUser.uid,
+        fromName: displayName(),
+        fromEmail: currentUser.email,
+        sellerUid: activeRequest.requesterUid,
+        sellerName: activeRequest.requesterName,
+        listingId: "request-" + activeRequest.id,
+        listingTitle: "Request: " + activeRequest.title,
+        message: form.elements.message.value.trim(),
+        createdMs: Date.now()
+      });
+      form.reset();
+      byId("request-response-modal").hidden = true;
+      activeRequest = null;
+      showStatus("Message sent. The requester can view it on the Inquiries page.", "success");
+    } catch (error) { showStatus(friendlyError(error), "error"); }
+    button.disabled = false;
+  });
+}
+
 // ---------------------------------------------------------------
 // Popup open / close
 // ---------------------------------------------------------------
@@ -689,6 +814,8 @@ function wirePage() {
   setUpLogin();
   setUpSellForm();
   setUpInquiryForm();
+  setUpRequestForm();
+  setUpRequestResponseForm();
   setUpPurchaseButton();
 
   if (page === "buy") {
@@ -717,7 +844,13 @@ async function refreshPage() {
 
   try {
     if (page === "buy" || page === "inquiries") await loadListings();
-    if (page === "buy") renderListings();
+    if (page === "buy") {
+      renderListings();
+      try {
+        await loadRequests();
+        renderRequests();
+      } catch (error) { showStatus(friendlyError(error), "error"); }
+    }
     if (page === "sell" && currentUser && byId("sell-form").elements.seller.value === "") byId("sell-form").elements.seller.value = displayName();
     if (page === "inquiries") { fillInquiryChoices(); renderInquiries(); }
     if (page === "history") renderHistory();
