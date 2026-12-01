@@ -826,8 +826,12 @@ function wirePage() {
     for (var i = 0; i < categoryButtons.length; i++) {
       categoryButtons[i].addEventListener("click", function () {
         selectedCategory = this.dataset.category;
-        for (var j = 0; j < categoryButtons.length; j++) categoryButtons[j].classList.remove("active");
+          for (var j = 0; j < categoryButtons.length; j++) {
+            categoryButtons[j].classList.remove("active");
+            categoryButtons[j].setAttribute("aria-pressed", "false");
+          }
         this.classList.add("active");
+          this.setAttribute("aria-pressed", "true");
         renderListings();
       });
     }
