@@ -21,46 +21,121 @@
       <a class="button" href="login.html" id="login-link">Login</a>
     </div>
   </header>
-  <main class="page">
-    <p class="eyebrow">THE RV UNIVERSITY STUDENT MARKETPLACE</p>
-    <h1>Find your next course essential</h1>
-    <p>Browse affordable items listed by other RV University students.</p>
-    <form class="search" id="search-form">
-      <input id="search-input" type="search" placeholder="Search items" aria-label="Search course items">
-      <button class="button" type="submit">Search</button>
-    </form>
-
-    <section>
-      <h2>Browse categories</h2>
-      <div class="category-buttons">
-        <button class="active" data-category="All items">All items</button>
-        <button data-category="Textbooks">Textbooks</button>
-        <button data-category="Calculators">Calculators</button>
-        <button data-category="Lab equipment">Lab equipment</button>
-        <button data-category="Others">Others</button>
+  <main class="buy-page">
+    <section class="buy-hero" aria-labelledby="buy-heading">
+      <div class="buy-hero-copy">
+        <p class="eyebrow">THE RV UNIVERSITY STUDENT MARKETPLACE</p>
+        <h1 id="buy-heading">Good finds for<br>your next semester.</h1>
+        <p class="buy-hero-description">Shop pre-loved textbooks, calculators, and course essentials from fellow RVU students.</p>
+        <form class="search buy-search" id="search-form" role="search">
+          <label class="sr-only" for="search-input">Search course items</label>
+          <span class="search-mark" aria-hidden="true">⌕</span>
+          <input id="search-input" type="search" placeholder="Try “calculator” or “textbook”">
+          <button class="button" type="submit">Search</button>
+        </form>
+        <p class="buy-hero-note"><span aria-hidden="true">✓</span> Student listings · Better prices · Less waste</p>
+      </div>
+      <div class="buy-hero-art" aria-hidden="true">
+        <div class="hero-art-orbit"></div>
+        <div class="hero-product-card hero-product-main">
+          <span class="hero-product-label">CAMPUS FINDS</span>
+          <span class="hero-book-mark">A+</span>
+          <strong>Course essentials,<br>passed along.</strong>
+          <span class="hero-product-caption">Good for your budget. Better for the planet.</span>
+        </div>
+        <div class="hero-product-card hero-product-note">
+          <span class="hero-note-icon">↗</span>
+          <span><strong>Buy local</strong><small>From students, for students</small></span>
+        </div>
       </div>
     </section>
 
-    <section id="listings">
+    <section class="buy-categories" aria-labelledby="categories-heading">
+      <div class="buy-section-heading">
+        <div>
+          <p class="eyebrow">EXPLORE THE MARKET</p>
+          <h2 id="categories-heading">Browse by category</h2>
+        </div>
+        <p class="section-hint">Find what you need for class</p>
+      </div>
+      <div class="category-buttons" role="group" aria-label="Filter by item category">
+        <button class="active" type="button" data-category="All items" aria-pressed="true">All items</button>
+        <button type="button" data-category="Textbooks" aria-pressed="false">Textbooks</button>
+        <button type="button" data-category="Calculators" aria-pressed="false">Calculators</button>
+        <button type="button" data-category="Lab equipment" aria-pressed="false">Lab equipment</button>
+        <button type="button" data-category="Others" aria-pressed="false">Other essentials</button>
+      </div>
+    </section>
+
+    <section class="buy-results" id="listings" aria-labelledby="listings-heading">
       <div class="section-heading">
-        <h2>Items for your courses</h2>
-        <div class="filters">
+        <div>
+          <p class="eyebrow">PRE-LOVED, READY FOR YOU</p>
+          <h2 id="listings-heading">Items for your courses</h2>
+        </div>
+        <label class="sort-control"><span>Sort by</span>
           <select id="sort" aria-label="Sort items">
             <option value="newest">Newest first</option>
             <option value="low">Price: low to high</option>
             <option value="high">Price: high to low</option>
           </select>
-        </div>
+        </label>
       </div>
       <!-- Cards are created by renderListings() in src/app.js from the Firestore "listings" collection. -->
       <div class="listing-grid" id="listing-grid"></div>
-      <p id="empty-message" hidden>No items found. Try a different search or category.</p>
+      <p class="empty-state" id="empty-message" role="status" aria-live="polite" hidden>No items found. Try a different search or category.</p>
+    </section>
+
+    <section class="request-section" aria-labelledby="request-heading">
+      <div class="request-intro">
+        <div>
+          <p class="eyebrow">LOOKING FOR SOMETHING SPECIFIC?</p>
+          <h2 id="request-heading">Put it out there.</h2>
+          <p>Post what you need and another student can reach out privately if they have it.</p>
+        </div>
+        <span class="request-intro-mark" aria-hidden="true">?</span>
+      </div>
+      <div class="request-layout">
+        <section class="request-form-card" aria-label="Post an item request">
+          <div class="request-card-heading">
+            <span class="request-step">01</span>
+            <div><h3>Post a request</h3><p>Tell the campus what you're looking for.</p></div>
+          </div>
+          <div class="panel login-required" id="login-required" hidden>
+            <p>Log in to post a request. <a id="login-required-link" href="login.html">Log in or create an account</a>.</p>
+          </div>
+          <div class="panel" data-needs-login hidden>
+            <form class="form request-form" id="request-form">
+              <label>Item name<input name="title" maxlength="120" required placeholder="e.g. Engineering mathematics textbook"></label>
+              <label>Category
+                <select name="category" required>
+                  <option>Textbooks</option>
+                  <option>Calculators</option>
+                  <option>Lab equipment</option>
+                  <option>Others</option>
+                </select>
+              </label>
+              <label class="request-field-wide">Details<textarea name="description" maxlength="1000" required placeholder="Add an edition, model, or other useful details"></textarea></label>
+              <label class="request-field-wide">Maximum budget <span class="optional-label">Optional</span><div class="budget-input"><span aria-hidden="true">₹</span><input name="budget" type="number" min="0" placeholder="Your budget"></div></label>
+              <button class="button request-submit" type="submit">Post item request <span aria-hidden="true">→</span></button>
+            </form>
+          </div>
+        </section>
+        <section class="request-board" aria-labelledby="request-board-heading">
+          <div class="request-card-heading">
+            <span class="request-step">02</span>
+            <div><h3 id="request-board-heading">Student request board</h3><p>See what other students need.</p></div>
+          </div>
+          <div id="request-list"></div>
+          <p class="empty-state request-empty" id="request-empty" role="status" aria-live="polite" hidden>No requests yet. Be the first to post one.</p>
+        </section>
+      </div>
     </section>
   </main>
 
   <div class="modal" id="details-modal" hidden>
-    <section class="modal-box">
-      <button class="close" data-close="details-modal" type="button">×</button>
+    <section class="modal-box" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <button class="close" data-close="details-modal" type="button" aria-label="Close item details">×</button>
       <img id="detail-image" alt="">
       <div class="thumbs" id="detail-thumbs"></div>
       <h2 id="detail-title"></h2><p id="detail-price" class="price"></p>
@@ -70,8 +145,20 @@
       <p class="note">Demo only: this does not process a payment or confirm a real purchase.</p>
     </section>
   </div>
+  <div class="modal" id="request-response-modal" hidden>
+    <section class="modal-box" role="dialog" aria-modal="true" aria-labelledby="request-response-heading">
+      <button class="close" data-close="request-response-modal" type="button" aria-label="Close">×</button>
+      <h2 id="request-response-heading">Respond to item request</h2>
+      <p id="request-response-title" class="seller"></p>
+      <form class="form" id="request-response-form">
+        <label>Your message<textarea name="message" maxlength="1000" required placeholder="Let them know how you can help"></textarea></label>
+        <button class="button" type="submit">Send message</button>
+      </form>
+      <p class="note">Your message will be sent privately and appear in Inquiries.</p>
+    </section>
+  </div>
   <footer>Student Marketplace · RV University · Powered by Firebase</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
-  <script type="module" src="src/app.js"></script>
+  <script type="module" src="src/app.js?v=20261201-1"></script>
 </body>
 </html>
