@@ -410,17 +410,6 @@ h2 {
   font-size: 13px; /* Keep details from competing with item titles. */
 }
 
-/* Put the save icon in the top-right of the listing text. */
-.save {
-  float: right; /* Place the heart beside the item title. */
-  padding: 0 2px; /* Keep the icon's clickable area compact. */
-  border: 0; /* Remove the browser's button outline style. */
-  background: none; /* Blend the heart with the card. */
-  color: #b34f55; /* Make the heart recognizable. */
-  font-size: 23px; /* Make the icon easy to click. */
-  line-height: 1; /* Keep the icon aligned with the title. */
-}
-
 /* Create a distinct call-to-action block near the bottom of home. */
 .banner {
   margin-top: 40px; /* Leave a clear gap after item listings. */
