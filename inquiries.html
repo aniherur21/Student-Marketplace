@@ -12,10 +12,11 @@
     <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
     <nav aria-label="Main navigation">
       <a href="index.html">Home</a>
-      <a href="buy.html">Buy</a>
-      <a href="sell.html">Sell</a>
+      <a href="buy.html" data-auth-only hidden>Buy</a>
+      <a href="sell.html" data-auth-only hidden>Sell</a>
       <a href="history.html" data-auth-only hidden>Purchase history</a>
       <a href="seller-history.html" data-auth-only hidden>Seller history</a>
+      <a href="inquiries.html" data-auth-only hidden>Inquiries</a>
     </nav>
     <div class="header-actions">
       <a class="button" href="login.html" id="login-link">Login</a>
@@ -33,6 +34,7 @@
         <form class="form" id="inquiry-form">
           <label>Item<select name="listing" id="inquiry-listing" required></select></label>
           <label>Message<textarea name="message" required placeholder="Ask the seller about this item"></textarea></label>
+          <p class="note">Your name and email address will be shared with the seller so they can reply to you.</p>
           <button class="button" type="submit">Send inquiry</button>
         </form>
       </section>
