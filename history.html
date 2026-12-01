@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Buy course items | Student Marketplace</title>
+  <title>Purchase history | Student Marketplace</title>
   <link rel="icon" type="image/svg+xml" href="src/logo.svg">
-  <link href="src/style.css" rel="stylesheet">
+  <link href="src/style.css?v=20261201-3" rel="stylesheet">
 </head>
-<body data-page="buy">
+<body data-page="history">
   <header class="site-header">
     <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
     <nav aria-label="Main navigation">
       <a href="index.html">Home</a>
-      <a href="buy.html" data-auth-only hidden>Buy</a>
+      <a href="buy.html">Buy</a>
       <a href="sell.html">Sell</a>
       <a href="seller-history.html" data-auth-only hidden>Seller history</a>
       <a href="inquiries.html" data-auth-only hidden>Inquiries</a>
@@ -21,97 +21,52 @@
       <a class="button" href="login.html" id="login-link">Login</a>
     </div>
   </header>
-  <main class="page">
-    <p class="eyebrow">THE RV UNIVERSITY STUDENT MARKETPLACE</p>
-    <h1>Find your next course essential</h1>
-    <p>Browse affordable items listed by other RV University students.</p>
-    <form class="search" id="search-form">
-      <input id="search-input" type="search" placeholder="Search items" aria-label="Search course items">
-      <button class="button" type="submit">Search</button>
-    </form>
-
-    <section>
-      <h2>Browse categories</h2>
-      <div class="category-buttons">
-        <button class="active" data-category="All items">All items</button>
-        <button data-category="Textbooks">Textbooks</button>
-        <button data-category="Calculators">Calculators</button>
-        <button data-category="Lab equipment">Lab equipment</button>
-        <button data-category="Others">Others</button>
+  <main class="purchase-history-page">
+    <section class="purchase-hero" aria-labelledby="purchase-heading">
+      <div>
+        <p class="eyebrow">YOUR STUDENT MARKETPLACE</p>
+        <h1 id="purchase-heading">Good finds,<br>kept in one place.</h1>
+        <p>Look back at the course essentials you marked as purchased and keep the seller details close by.</p>
+        <a class="button" href="buy.html">Browse more items <span aria-hidden="true">→</span></a>
+        <p class="purchase-demo-note"><span aria-hidden="true">i</span> These are demo purchase records. No payment is processed.</p>
       </div>
-    </section>
-
-    <section id="listings">
-      <div class="section-heading">
-        <h2>Items for your courses</h2>
-        <div class="filters">
-          <select id="sort" aria-label="Sort items">
-            <option value="newest">Newest first</option>
-            <option value="low">Price: low to high</option>
-            <option value="high">Price: high to low</option>
-          </select>
+      <div class="purchase-hero-art" aria-hidden="true">
+        <div class="purchase-record-card">
+          <span class="purchase-record-label">PURCHASE RECORDED</span>
+          <span class="purchase-check">✓</span>
+          <strong>A good find,<br>ready for class.</strong>
+          <span class="purchase-record-line"></span>
+          <span class="purchase-record-meta">YOUR MARKETPLACE HISTORY</span>
         </div>
+        <span class="purchase-hero-sticker">RVU<br>FINDS</span>
       </div>
-      <!-- Cards are created by renderListings() in src/app.js from the Firestore "listings" collection. -->
-      <div class="listing-grid" id="listing-grid"></div>
-      <p id="empty-message" hidden>No items found. Try a different search or category.</p>
     </section>
 
-    <section aria-labelledby="request-heading">
-      <p class="eyebrow">STUDENT REQUESTS</p>
-      <h2 id="request-heading">Can't find what you need?</h2>
-      <p>Post a request so other students can let you know if they have the item.</p>
-      <section class="panel login-required" id="login-required" hidden>
-        <p>Log in to request an item. <a id="login-required-link" href="login.html">Log in or create an account</a> to continue.</p>
-      </section>
-      <section class="panel" data-needs-login hidden>
-        <form class="form" id="request-form">
-          <label>Item you are looking for<input name="title" maxlength="120" required></label>
-          <label>Category
-            <select name="category" required>
-              <option>Textbooks</option>
-              <option>Calculators</option>
-              <option>Lab equipment</option>
-              <option>Others</option>
-            </select>
-          </label>
-          <label>Details<textarea name="description" maxlength="1000" required placeholder="Add useful details such as edition, model, or size"></textarea></label>
-          <label>Maximum budget in rupees (optional)<input name="budget" type="number" min="0"></label>
-          <button class="button" type="submit">Post item request</button>
-        </form>
-      </section>
-      <h2 class="inquiry-heading">Items students are looking for</h2>
-      <div id="request-list"></div>
-      <p id="request-empty" hidden>No open requests yet.</p>
+    <!-- Shown only when logged out; src/app.js fills in the link. -->
+    <section class="panel login-required purchase-login-required" id="login-required" hidden>
+      <span class="purchase-login-mark" aria-hidden="true">i</span>
+      <p>Log in to see your purchases. <a id="login-required-link" href="login.html">Log in or create an account</a> to continue.</p>
+    </section>
+
+    <section class="purchase-history-content" data-needs-login hidden aria-labelledby="purchase-list-heading">
+      <div class="purchase-list-heading">
+        <div>
+          <p class="eyebrow">YOUR ACTIVITY</p>
+          <h2 id="purchase-list-heading">Purchase history</h2>
+        </div>
+        <span class="history-context">Items you marked as purchased</span>
+      </div>
+      <div class="purchase-list" id="history-list" aria-live="polite"></div>
+      <div class="empty-state purchase-empty" id="history-empty" role="status" aria-live="polite" hidden>
+        <span class="empty-purchase-mark" aria-hidden="true">↗</span>
+        <h3>No purchases yet</h3>
+        <p>Your recorded course essentials will show up here.</p>
+        <a class="button" href="buy.html">Explore items <span aria-hidden="true">→</span></a>
+      </div>
     </section>
   </main>
-
-  <div class="modal" id="details-modal" hidden>
-    <section class="modal-box">
-      <button class="close" data-close="details-modal" type="button">×</button>
-      <img id="detail-image" alt="">
-      <div class="thumbs" id="detail-thumbs"></div>
-      <h2 id="detail-title"></h2><p id="detail-price" class="price"></p>
-      <p id="detail-description"></p><p id="detail-quality" class="seller"></p><p id="detail-seller" class="seller"></p>
-      <button class="button" id="record-purchase" type="button">Record as purchased</button>
-      <a class="button secondary" id="ask-about-item" href="inquiries.html">Send an inquiry</a>
-      <p class="note">Demo only: this does not process a payment or confirm a real purchase.</p>
-    </section>
-  </div>
-  <div class="modal" id="request-response-modal" hidden>
-    <section class="modal-box" role="dialog" aria-modal="true" aria-labelledby="request-response-heading">
-      <button class="close" data-close="request-response-modal" type="button" aria-label="Close">×</button>
-      <h2 id="request-response-heading">Respond to item request</h2>
-      <p id="request-response-title" class="seller"></p>
-      <form class="form" id="request-response-form">
-        <label>Your message<textarea name="message" maxlength="1000" required placeholder="Let them know how you can help"></textarea></label>
-        <button class="button" type="submit">Send message</button>
-      </form>
-      <p class="note">Your message will be sent privately and appear in Inquiries.</p>
-    </section>
-  </div>
-  <footer>Student Marketplace · RV University · Powered by Firebase</footer>
+  <footer>Student Marketplace · RV University</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
-  <script type="module" src="src/app.js"></script>
+  <script type="module" src="src/app.js?v=20261201-3"></script>
 </body>
 </html>
