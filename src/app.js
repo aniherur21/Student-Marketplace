@@ -12,7 +12,7 @@
   - Inquiries ..................... setUpInquiryForm(), renderInquiries() -> sent and received messages
 
   FIRESTORE COLLECTIONS
-  - users/{uid}      : name, email, savedItems[]
+  - users/{uid}      : name, email
   - listings/{id}    : title, price, category, quality, place, description, image,
                        sellerUid, sellerName, status ("available" | "sold"),
                        buyerUid, buyerName, soldMs, createdMs
@@ -29,8 +29,8 @@ import {
   signOut, updateProfile, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, addDoc, getDoc, getDocs, setDoc, deleteDoc,
-  query, where, runTransaction, arrayUnion, arrayRemove
+  getFirestore, collection, doc, addDoc, getDocs, setDoc, deleteDoc,
+  query, where, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -117,10 +117,8 @@ if (configured) {
 // App state
 // ---------------------------------------------------------------
 var currentUser = null;        // The signed-in Firebase user (or null).
-var savedItems = [];           // IDs of wishlist items for this user.
 var listings = [];             // All listings loaded from Firestore.
 var selectedCategory = "All items";
-var showingSaved = false;
 var activeListing = null;      // Listing currently open in the details popup.
 var wired = false;             // Make sure event listeners are only added once.
 var authBusy = false;          // True while sign-up is still saving the profile.
@@ -234,7 +232,7 @@ function setUpLogin() {
         var name = form.elements.name.value.trim();
         var cred = await createUserWithEmailAndPassword(auth, email, password);
         await updateProfile(cred.user, { displayName: name });
-        await setDoc(doc(db, "users", cred.user.uid), { name: name, email: email, savedItems: [], createdMs: Date.now() });
+        await setDoc(doc(db, "users", cred.user.uid), { name: name, email: email, createdMs: Date.now() });
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
@@ -282,11 +280,6 @@ function buildCard(listing) {
 
   var info = el("div", "listing-info");
 
-  var heart = el("button", "save", savedItems.indexOf(listing.id) === -1 ? "♡" : "♥");
-  heart.type = "button";
-  heart.setAttribute("aria-label", "Save item");
-  heart.addEventListener("click", function () { toggleSaved(listing.id); });
-
   var title = el("button", "title details", listing.title);
   title.type = "button";
   title.addEventListener("click", function () { showItemDetails(listing); });
@@ -296,7 +289,6 @@ function buildCard(listing) {
   var seller = el("p", "seller", listing.sellerName + " · RVU " + listing.place);
   if (isOwn(listing)) seller.appendChild(el("span", "badge", "Your listing"));
 
-  info.appendChild(heart);
   info.appendChild(title);
   info.appendChild(price);
   info.appendChild(seller);
@@ -315,7 +307,6 @@ function renderListings() {
   var shown = listings.filter(function (l) {
     if (l.status !== "available") return false;
     if (selectedCategory !== "All items" && l.category !== selectedCategory) return false;
-    if (showingSaved && savedItems.indexOf(l.id) === -1) return false;
     return l.title.toLowerCase().indexOf(search) !== -1;
   });
 
@@ -328,23 +319,6 @@ function renderListings() {
   grid.innerHTML = "";
   shown.forEach(function (l) { grid.appendChild(buildCard(l)); });
   byId("empty-message").hidden = shown.length > 0;
-  byId("saved-count").textContent = savedItems.length;
-}
-
-async function toggleSaved(id) {
-  if (!currentUser) { location.href = "login.html?next=buy.html"; return; }
-  var ref = doc(db, "users", currentUser.uid);
-  var index = savedItems.indexOf(id);
-  try {
-    if (index === -1) {
-      await setDoc(ref, { savedItems: arrayUnion(id) }, { merge: true });
-      savedItems.push(id);
-    } else {
-      await setDoc(ref, { savedItems: arrayRemove(id) }, { merge: true });
-      savedItems.splice(index, 1);
-    }
-    renderListings();
-  } catch (error) { showStatus(friendlyError(error), "error"); }
 }
 
 function showItemDetails(listing) {
@@ -419,11 +393,6 @@ function setUpPurchaseButton() {
     try {
       await buyItem(activeListing);
       byId("details-modal").hidden = true;
-      // Also remove it from the wishlist if it was saved.
-      if (savedItems.indexOf(activeListing.id) !== -1) {
-        savedItems.splice(savedItems.indexOf(activeListing.id), 1);
-        setDoc(doc(db, "users", currentUser.uid), { savedItems: arrayRemove(activeListing.id) }, { merge: true });
-      }
       await loadListings();
       renderListings();
       showStatus("Demo purchase added to your history. The item was removed from listings. No payment was made.", "success");
@@ -724,8 +693,6 @@ function wirePage() {
     byId("search-input").addEventListener("input", renderListings);
     byId("search-form").addEventListener("submit", function (event) { event.preventDefault(); renderListings(); });
     byId("sort").addEventListener("change", renderListings);
-    byId("saved-button").addEventListener("click", function () { showingSaved = !showingSaved; renderListings(); });
-
     var categoryButtons = document.querySelectorAll(".category-buttons [data-category]");
     for (var i = 0; i < categoryButtons.length; i++) {
       categoryButtons[i].addEventListener("click", function () {
@@ -762,15 +729,8 @@ function startPage() {
     return;
   }
   wirePage();
-  onAuthStateChanged(auth, async function (user) {
+  onAuthStateChanged(auth, function (user) {
     currentUser = user;
-    savedItems = [];
-    if (user) {
-      try {
-        var snap = await getDoc(doc(db, "users", user.uid));
-        if (snap.exists() && Array.isArray(snap.data().savedItems)) savedItems = snap.data().savedItems;
-      } catch (error) { /* wishlist just starts empty */ }
-    }
     refreshPage();
   });
 }
