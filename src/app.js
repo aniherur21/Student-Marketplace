@@ -136,7 +136,7 @@ function displayName() {
 // Navigation / login link
 // ---------------------------------------------------------------
 function updateNav() {
-  // Links marked data-auth-only (Purchase history, Seller history, Inquiries) show only when logged in.
+  // Menu links marked data-auth-only (Buy, Sell, Purchase history, Seller history, Inquiries) show only when logged in.
   var authLinks = document.querySelectorAll("[data-auth-only]");
   for (var i = 0; i < authLinks.length; i++) authLinks[i].hidden = !currentUser;
 
@@ -516,7 +516,15 @@ async function renderSellerHistory() {
       var row = el("article", "item-row");
       row.appendChild(el("strong", "", q.listingTitle));
       row.appendChild(el("p", "", q.message));
-      row.appendChild(el("p", "seller", "From " + q.fromName + " · " + formatDate(q.createdMs)));
+      var from = el("p", "seller", "From " + q.fromName + " · ");
+      if (q.fromEmail) { // Older inquiries (sent before this change) have no email.
+        var mail = el("a", "", q.fromEmail);
+        mail.href = "mailto:" + q.fromEmail + "?subject=" + encodeURIComponent("Re: " + q.listingTitle);
+        from.appendChild(mail);
+        from.appendChild(document.createTextNode(" · "));
+      }
+      from.appendChild(document.createTextNode(formatDate(q.createdMs)));
+      row.appendChild(from);
       received.appendChild(row);
     });
     byId("received-empty").hidden = inquiries.length > 0;
@@ -670,7 +678,7 @@ function setUpInquiryForm() {
     if (!listing) { showStatus("That item could not be found. Choose an item from the list.", "error"); return; }
     try {
       await addDoc(collection(db, "inquiries"), {
-        fromUid: currentUser.uid, fromName: displayName(),
+        fromUid: currentUser.uid, fromName: displayName(), fromEmail: currentUser.email,
         sellerUid: listing.sellerUid, sellerName: listing.sellerName,
         listingId: listing.id, listingTitle: listing.title,
         message: form.elements.message.value.trim(),
