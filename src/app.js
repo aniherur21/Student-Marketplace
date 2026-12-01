@@ -348,12 +348,14 @@ function showItemDetails(listing) {
   byId("detail-description").textContent = listing.description;
   byId("detail-quality").textContent = "Quality: " + (listing.quality || "Good");
   byId("detail-seller").textContent = listing.sellerName + " · " + listing.place;
-  byId("ask-about-item").href = "inquiries.html?item=" + encodeURIComponent(listing.id);
 
   var buyButton = byId("record-purchase");
   var own = isOwn(listing);
   buyButton.disabled = own;
   buyButton.textContent = own ? "This is your listing" : "Record as purchased";
+  var inquiryButton = byId("ask-about-item");
+  inquiryButton.href = "inquiries.html?item=" + encodeURIComponent(listing.id);
+  inquiryButton.hidden = !!own;
   byId("details-modal").hidden = false;
 }
 
