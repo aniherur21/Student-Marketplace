@@ -487,10 +487,13 @@ async function renderHistory() {
     rows.sort(function (a, b) { return b.createdMs - a.createdMs; });
 
     rows.forEach(function (p) {
-      var row = el("article", "item-row");
-      row.appendChild(el("strong", "", p.title));
-      row.appendChild(el("p", "", formatPrice(p.price) + " · bought from " + p.sellerName + " · " + formatDate(p.createdMs)));
-      row.appendChild(el("p", "seller", "Meetup spot: " + p.place));
+      var row = el("article", "item-row purchase-entry");
+      row.appendChild(el("span", "purchase-entry-mark", "✓"));
+      var details = el("div", "purchase-entry-details");
+      details.appendChild(el("strong", "", p.title));
+      details.appendChild(el("p", "purchase-entry-meta", formatPrice(p.price) + " · bought from " + p.sellerName + " · " + formatDate(p.createdMs)));
+      details.appendChild(el("p", "seller", "Meetup spot: " + p.place));
+      row.appendChild(details);
       list.appendChild(row);
     });
     byId("history-empty").hidden = rows.length > 0;
