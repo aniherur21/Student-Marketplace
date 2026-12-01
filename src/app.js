@@ -8,8 +8,8 @@
   - Buying an item ................ buyItem()            -> writes to "purchases", marks listing "sold"
   - Selling an item ............... setUpSellForm()      -> writes to "listings"
   - Purchase history .............. renderHistory()      -> reads "purchases"
-  - Seller history (NEW) .......... renderSellerHistory() -> reads "listings" + "inquiries" for the seller
-  - Inquiries ..................... setUpInquiryForm(), renderInquiries()
+  - Seller history ................ renderSellerHistory() -> reads the seller's listings
+  - Inquiries ..................... setUpInquiryForm(), renderInquiries() -> sent and received messages
 
   FIRESTORE COLLECTIONS
   - users/{uid}      : name, email, savedItems[]
@@ -461,7 +461,7 @@ async function renderHistory() {
 }
 
 // ---------------------------------------------------------------
-// Seller history (NEW): everything I listed, what sold, and who asked about it
+// Seller history: everything I listed and what sold
 // ---------------------------------------------------------------
 async function renderSellerHistory() {
   var list = byId("seller-list");
@@ -504,30 +504,6 @@ async function renderSellerHistory() {
       list.appendChild(row);
     });
     byId("seller-empty").hidden = mine.length > 0;
-
-    // Messages other students sent about my items.
-    var received = byId("received-list");
-    received.innerHTML = "";
-    var inqSnap = await getDocs(query(collection(db, "inquiries"), where("sellerUid", "==", currentUser.uid)));
-    var inquiries = [];
-    inqSnap.forEach(function (d) { inquiries.push(d.data()); });
-    inquiries.sort(function (a, b) { return b.createdMs - a.createdMs; });
-    inquiries.forEach(function (q) {
-      var row = el("article", "item-row");
-      row.appendChild(el("strong", "", q.listingTitle));
-      row.appendChild(el("p", "", q.message));
-      var from = el("p", "seller", "From " + q.fromName + " · ");
-      if (q.fromEmail) { // Older inquiries (sent before this change) have no email.
-        var mail = el("a", "", q.fromEmail);
-        mail.href = "mailto:" + q.fromEmail + "?subject=" + encodeURIComponent("Re: " + q.listingTitle);
-        from.appendChild(mail);
-        from.appendChild(document.createTextNode(" · "));
-      }
-      from.appendChild(document.createTextNode(formatDate(q.createdMs)));
-      row.appendChild(from);
-      received.appendChild(row);
-    });
-    byId("received-empty").hidden = inquiries.length > 0;
   } catch (error) { showStatus(friendlyError(error), "error"); }
 }
 
@@ -650,21 +626,44 @@ function fillInquiryChoices() {
 
 async function renderInquiries() {
   var list = byId("inquiry-list");
-  if (!list || !currentUser) return;
+  var receivedList = byId("received-list");
+  if (!list || !receivedList || !currentUser) return;
   list.innerHTML = "";
+  receivedList.innerHTML = "";
   try {
-    var snap = await getDocs(query(collection(db, "inquiries"), where("fromUid", "==", currentUser.uid)));
-    var rows = [];
-    snap.forEach(function (d) { rows.push(d.data()); });
-    rows.sort(function (a, b) { return b.createdMs - a.createdMs; });
-    rows.forEach(function (q) {
+    var sentSnap = await getDocs(query(collection(db, "inquiries"), where("fromUid", "==", currentUser.uid)));
+    var sent = [];
+    sentSnap.forEach(function (d) { sent.push(d.data()); });
+    sent.sort(function (a, b) { return b.createdMs - a.createdMs; });
+    sent.forEach(function (q) {
       var row = el("article", "item-row");
       row.appendChild(el("strong", "", q.listingTitle));
       row.appendChild(el("p", "", q.message));
       row.appendChild(el("p", "seller", "To " + q.sellerName + " · " + formatDate(q.createdMs)));
       list.appendChild(row);
     });
-    byId("inquiry-empty").hidden = rows.length > 0;
+    byId("inquiry-empty").hidden = sent.length > 0;
+
+    var receivedSnap = await getDocs(query(collection(db, "inquiries"), where("sellerUid", "==", currentUser.uid)));
+    var received = [];
+    receivedSnap.forEach(function (d) { received.push(d.data()); });
+    received.sort(function (a, b) { return b.createdMs - a.createdMs; });
+    received.forEach(function (q) {
+      var row = el("article", "item-row");
+      row.appendChild(el("strong", "", q.listingTitle));
+      row.appendChild(el("p", "", q.message));
+      var from = el("p", "seller", "From " + q.fromName + " · ");
+      if (q.fromEmail) {
+        var mail = el("a", "", q.fromEmail);
+        mail.href = "mailto:" + q.fromEmail + "?subject=" + encodeURIComponent("Re: " + q.listingTitle);
+        from.appendChild(mail);
+        from.appendChild(document.createTextNode(" · "));
+      }
+      from.appendChild(document.createTextNode(formatDate(q.createdMs)));
+      row.appendChild(from);
+      receivedList.appendChild(row);
+    });
+    byId("received-empty").hidden = received.length > 0;
   } catch (error) { showStatus(friendlyError(error), "error"); }
 }
 
