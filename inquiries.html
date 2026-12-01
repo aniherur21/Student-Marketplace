@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inquiries | Student Marketplace</title>
   <link rel="icon" type="image/svg+xml" href="src/logo.svg">
-  <link href="src/style.css" rel="stylesheet">
+  <link href="src/style.css?v=20261201-2" rel="stylesheet">
 </head>
 <body data-page="inquiries">
   <header class="site-header">
@@ -21,32 +21,87 @@
       <a class="button" href="login.html" id="login-link">Login</a>
     </div>
   </header>
-  <main class="page">
-    <h1>Seller inquiries</h1>
-    <p class="note">Send messages to sellers and review the inquiries buyers send about your items.</p>
+  <main class="inquiries-page">
+    <section class="inquiries-hero" aria-labelledby="inquiries-heading">
+      <div>
+        <p class="eyebrow">STUDENT MARKETPLACE MESSAGES</p>
+        <h1 id="inquiries-heading">Good questions.<br>Helpful answers.</h1>
+        <p>Connect with students about course items. Your sent and received messages live here.</p>
+      </div>
+      <div class="inquiries-hero-art" aria-hidden="true">
+        <span class="message-bubble message-bubble-one">Is this still available?</span>
+        <span class="message-bubble message-bubble-two">Yes, it is!</span>
+        <span class="message-hero-mark">↔</span>
+      </div>
+    </section>
+
     <!-- Shown only when logged out; src/app.js fills in the link. -->
     <section class="panel login-required" id="login-required" hidden>
+      <span class="login-notice-mark" aria-hidden="true">i</span>
       <p>You need an account to message sellers. <a id="login-required-link" href="login.html">Log in or create an account</a> to continue.</p>
     </section>
-    <div data-needs-login hidden>
-      <section class="panel">
-        <form class="form" id="inquiry-form">
-          <label>Item<select name="listing" id="inquiry-listing" required></select></label>
-          <label>Message<textarea name="message" required placeholder="Ask the seller about this item"></textarea></label>
-          <p class="note">Your name and email address will be shared with the seller so they can reply to you.</p>
-          <button class="button" type="submit">Send inquiry</button>
-        </form>
+
+    <div class="inquiries-content" data-needs-login hidden>
+      <section class="inquiry-compose" aria-labelledby="compose-heading">
+        <div class="compose-copy">
+          <p class="eyebrow">START A CONVERSATION</p>
+          <h2 id="compose-heading">Ask about an item</h2>
+          <p>Choose an available listing and send a message directly to its seller.</p>
+          <div class="privacy-note">
+            <span aria-hidden="true">✓</span>
+            <p>Your name and email address will be shared with the seller so they can reply to you.</p>
+          </div>
+        </div>
+        <div class="panel inquiry-compose-card">
+          <form class="form inquiry-form" id="inquiry-form">
+            <label>Choose a listing
+              <select name="listing" id="inquiry-listing" required></select>
+            </label>
+            <label>Your message
+              <textarea name="message" maxlength="1000" required placeholder="Ask the seller about this item"></textarea>
+            </label>
+            <button class="button" type="submit">Send inquiry <span aria-hidden="true">→</span></button>
+          </form>
+        </div>
       </section>
-      <h2 class="inquiry-heading">Inquiries about your items</h2>
-      <div id="received-list"></div>
-      <p id="received-empty" hidden>No one has sent you an inquiry yet.</p>
-      <h2 class="inquiry-heading">Your sent inquiries</h2>
-      <div id="inquiry-list"></div>
-      <p id="inquiry-empty" hidden>You have not sent any inquiries yet.</p>
+
+      <section class="inquiry-inbox" aria-labelledby="inbox-heading">
+        <div class="inbox-heading">
+          <div>
+            <p class="eyebrow">YOUR CONVERSATIONS</p>
+            <h2 id="inbox-heading">Inquiries</h2>
+          </div>
+          <a class="inbox-browse-link" href="buy.html">Browse items <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="inquiry-columns">
+          <section class="inquiry-column" aria-labelledby="received-heading">
+            <div class="conversation-heading">
+              <span class="conversation-icon received-icon" aria-hidden="true">↙</span>
+              <div>
+                <h3 id="received-heading">About your items</h3>
+                <p>Messages students sent to you</p>
+              </div>
+            </div>
+            <div class="conversation-list" id="received-list"></div>
+            <p class="empty-state inquiry-empty" id="received-empty" role="status" aria-live="polite" hidden>No one has asked about your items yet.</p>
+          </section>
+          <section class="inquiry-column" aria-labelledby="sent-heading">
+            <div class="conversation-heading">
+              <span class="conversation-icon sent-icon" aria-hidden="true">↗</span>
+              <div>
+                <h3 id="sent-heading">You reached out</h3>
+                <p>Messages you sent to sellers</p>
+              </div>
+            </div>
+            <div class="conversation-list" id="inquiry-list"></div>
+            <p class="empty-state inquiry-empty" id="inquiry-empty" role="status" aria-live="polite" hidden>You haven't sent any inquiries yet.</p>
+          </section>
+        </div>
+      </section>
     </div>
   </main>
   <footer>Student Marketplace · RV University</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
-  <script type="module" src="src/app.js"></script>
+  <script type="module" src="src/app.js?v=20261201-2"></script>
 </body>
 </html>
