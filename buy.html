@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Buy course items | Student Marketplace</title>
   <link rel="icon" type="image/svg+xml" href="src/logo.svg">
-  <link href="src/style.css" rel="stylesheet">
+  <link href="src/style.css?v=20261202-3" rel="stylesheet">
 </head>
 <body data-page="buy">
   <header class="site-header">
     <a class="brand" href="index.html"><img class="brand-logo" src="src/logo.svg" alt=""><span>Student Marketplace</span></a>
     <nav aria-label="Main navigation">
       <a href="index.html">Home</a>
+      <a href="buy.html" data-auth-only hidden>Buy</a>
       <a href="sell.html">Sell</a>
       <a href="history.html" data-auth-only hidden>Purchase history</a>
       <a href="seller-history.html" data-auth-only hidden>Seller history</a>
@@ -140,9 +141,45 @@
       <div class="thumbs" id="detail-thumbs"></div>
       <h2 id="detail-title"></h2><p id="detail-price" class="price"></p>
       <p id="detail-description"></p><p id="detail-quality" class="seller"></p><p id="detail-seller" class="seller"></p>
-      <button class="button" id="record-purchase" type="button">Record as purchased</button>
+      <button class="button" id="checkout-button" type="button">Continue to checkout</button>
       <a class="button secondary" id="ask-about-item" href="inquiries.html">Send an inquiry</a>
-      <p class="note">Demo only: this does not process a payment or confirm a real purchase.</p>
+      <p class="note">Checkout simulation only. No payment is processed.</p>
+    </section>
+  </div>
+  <div class="modal" id="checkout-modal" hidden>
+    <section class="modal-box checkout-modal-box" role="dialog" aria-modal="true" aria-labelledby="checkout-heading">
+      <button class="close" data-close="checkout-modal" type="button" aria-label="Close checkout">×</button>
+      <p class="eyebrow">CHECKOUT</p>
+      <h2 id="checkout-heading">Review your order</h2>
+      <div class="checkout-summary">
+        <div>
+          <p class="checkout-summary-label">ITEM</p>
+          <strong id="checkout-item-title"></strong>
+          <p id="checkout-seller" class="seller"></p>
+        </div>
+        <div class="checkout-total-wrap">
+          <span>Total</span>
+          <strong id="checkout-total"></strong>
+        </div>
+      </div>
+      <form class="form checkout-form" id="checkout-form">
+        <fieldset class="payment-methods">
+          <legend>Choose a payment method <span>Simulation</span></legend>
+          <label class="payment-option">
+            <input type="radio" name="paymentMethod" value="upi" required checked>
+            <span><strong>UPI</strong><small>Simulated selection only. No UPI app opens and no money is transferred.</small></span>
+          </label>
+          <label class="payment-option">
+            <input type="radio" name="paymentMethod" value="cash-meetup">
+            <span><strong>Cash at meetup</strong><small>Saved as a preference only; no payment is made here.</small></span>
+          </label>
+        </fieldset>
+        <p class="checkout-disclaimer">This checkout is a simulation. It does not collect payment details or process a payment. Confirming records the order and marks the item sold.</p>
+        <div class="checkout-actions">
+          <button class="button" id="confirm-checkout" type="submit">Confirm order</button>
+          <button class="button secondary" id="back-to-details" type="button">Back to item</button>
+        </div>
+      </form>
     </section>
   </div>
   <div class="modal" id="request-response-modal" hidden>
@@ -159,6 +196,6 @@
   </div>
   <footer>Student Marketplace · RV University · Powered by Firebase</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
-  <script type="module" src="src/app.js?v=20261201-1"></script>
+  <script type="module" src="src/app.js?v=20261202-3"></script>
 </body>
 </html>
