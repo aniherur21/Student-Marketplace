@@ -286,16 +286,24 @@ function isOwn(listing) { return currentUser && listing.sellerUid === currentUse
 
 function buildCard(listing) {
   var card = el("article", "listing");
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", "View listing details: " + listing.title);
+  card.addEventListener("click", function () { showItemDetails(listing); });
+  card.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      showItemDetails(listing);
+    }
+  });
 
   var image = document.createElement("img");
   image.src = listing.image || DEFAULT_IMAGE;
-  image.alt = listing.title;
+  image.alt = "";
 
   var info = el("div", "listing-info");
 
-  var title = el("button", "title details", listing.title);
-  title.type = "button";
-  title.addEventListener("click", function () { showItemDetails(listing); });
+  var title = el("h3", "title details", listing.title);
 
   var price = el("p", "price", formatPrice(listing.price));
   if (getImages(listing).length > 1) price.appendChild(el("span", "badge", "📷 " + getImages(listing).length));
