@@ -5,7 +5,7 @@
   - Firebase setup ................ top of this file (config is in src/firebase-config.js)
   - Login / sign up / log out ..... setUpLogin(), updateNav()
   - Listings (buy page) ........... loadListings(), renderListings(), showItemDetails()
-  - Buying an item ................ buyItem()            -> writes to "purchases", marks listing "sold"
+  - Buying an item ................ checkout -> buyItem() writes to "purchases", marks listing "sold"
   - Selling an item ............... setUpSellForm()      -> writes to "listings"
   - Purchase history .............. renderHistory()      -> reads "purchases"
   - Seller history ................ renderSellerHistory() -> reads the seller's listings
@@ -16,7 +16,7 @@
   - listings/{id}    : title, price, category, quality, place, description, image,
                        sellerUid, sellerName, status ("available" | "sold"),
                        buyerUid, buyerName, soldMs, createdMs
-  - purchases/{id}   : buyerUid, buyerName, listingId, title, price, sellerUid, sellerName, place, createdMs
+  - purchases/{id}   : buyerUid, buyerName, listingId, title, price, sellerUid, sellerName, place, paymentMethod, createdMs
   - inquiries/{id}   : fromUid, fromName, sellerUid, sellerName, listingId, listingTitle, message, createdMs
 
   This file is an ES module, so every page loads it with <script type="module">.
@@ -415,10 +415,10 @@ function showItemDetails(listing) {
   byId("detail-quality").textContent = "Quality: " + (listing.quality || "Good");
   byId("detail-seller").textContent = listing.sellerName + " · " + listing.place;
 
-  var buyButton = byId("record-purchase");
+  var buyButton = byId("checkout-button");
   var own = isOwn(listing);
   buyButton.disabled = own;
-  buyButton.textContent = own ? "This is your listing" : "Record as purchased";
+  buyButton.textContent = own ? "This is your listing" : "Continue to checkout";
   var inquiryButton = byId("ask-about-item");
   inquiryButton.href = "inquiries.html?item=" + encodeURIComponent(listing.id);
   inquiryButton.hidden = !!own;
@@ -430,7 +430,7 @@ function showItemDetails(listing) {
 //   1) marks the listing as sold, 2) adds a record to "purchases".
 // If someone else bought it first, the transaction fails and nothing is saved.
 // ---------------------------------------------------------------
-async function buyItem(listing) {
+async function buyItem(listing, paymentMethod) {
   if (!currentUser) { location.href = "login.html?next=buy.html"; return; }
   var listingRef = doc(db, "listings", listing.id);
   var purchaseRef = doc(collection(db, "purchases"));
@@ -447,28 +447,68 @@ async function buyItem(listing) {
       buyerUid: currentUser.uid, buyerName: displayName(),
       listingId: listing.id, title: item.title, price: item.price,
       sellerUid: item.sellerUid, sellerName: item.sellerName, place: item.place,
+      paymentMethod: paymentMethod,
       createdMs: now
     });
   });
 }
 
 function setUpPurchaseButton() {
-  var button = byId("record-purchase");
+  var button = byId("checkout-button");
   if (!button) return;
-  button.addEventListener("click", async function () {
+  button.addEventListener("click", function () {
+    if (!activeListing || isOwn(activeListing)) return;
+    if (!currentUser) { location.href = "login.html?next=buy.html"; return; }
+    byId("checkout-item-title").textContent = activeListing.title;
+    byId("checkout-seller").textContent = "From " + activeListing.sellerName + " · meetup at " + activeListing.place;
+    byId("checkout-total").textContent = formatPrice(activeListing.price);
+    byId("checkout-form").reset();
+    byId("details-modal").hidden = true;
+    byId("checkout-modal").hidden = false;
+    byId("checkout-heading").focus();
+  });
+}
+
+function setUpCheckoutForm() {
+  var form = byId("checkout-form");
+  if (!form) return;
+
+  byId("back-to-details").addEventListener("click", function () {
+    byId("checkout-modal").hidden = true;
+    byId("details-modal").hidden = false;
+  });
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
     if (!activeListing) return;
+    if (!currentUser) { location.href = "login.html?next=buy.html"; return; }
+    if (isOwn(activeListing)) {
+      showStatus("You cannot check out your own listing.", "error");
+      return;
+    }
+
+    var method = form.querySelector('input[name="paymentMethod"]:checked');
+    if (!method) {
+      showStatus("Choose a payment method to continue.", "error");
+      return;
+    }
+    var button = byId("confirm-checkout");
     button.disabled = true;
     try {
-      await buyItem(activeListing);
+      await buyItem(activeListing, method.value);
+      byId("checkout-modal").hidden = true;
       byId("details-modal").hidden = true;
+      activeListing = null;
       await loadListings();
       renderListings();
-      showStatus("Demo purchase added to your history. The item was removed from listings. No payment was made.", "success");
+      showStatus("Order confirmed. No payment was processed.", "success");
     } catch (error) {
-      byId("details-modal").hidden = true;
+      byId("checkout-modal").hidden = true;
       showStatus(friendlyError(error), "error");
       await loadListings();
       renderListings();
+    } finally {
+      button.disabled = false;
     }
   });
 }
@@ -493,6 +533,10 @@ async function renderHistory() {
       details.appendChild(el("strong", "", p.title));
       details.appendChild(el("p", "purchase-entry-meta", formatPrice(p.price) + " · bought from " + p.sellerName + " · " + formatDate(p.createdMs)));
       details.appendChild(el("p", "seller", "Meetup spot: " + p.place));
+      if (p.paymentMethod) {
+        var methodLabel = p.paymentMethod === "upi" || p.paymentMethod === "upi-demo" ? "UPI" : p.paymentMethod === "cash-meetup" ? "Cash at meetup" : "Other";
+        details.appendChild(el("p", "purchase-checkout-method", "Selected method: " + methodLabel + " · no payment processed"));
+      }
       row.appendChild(details);
       list.appendChild(row);
     });
@@ -955,6 +999,7 @@ function wirePage() {
   setUpRequestForm();
   setUpRequestResponseForm();
   setUpPurchaseButton();
+  setUpCheckoutForm();
 
   if (page === "buy") {
     byId("search-input").addEventListener("input", renderListings);
