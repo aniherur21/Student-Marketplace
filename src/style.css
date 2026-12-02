@@ -378,21 +378,18 @@ h2 {
   padding: 16px; /* Give the card information breathing room. */
 }
 
-/* Style the listing title as a text button that opens details. */
+/* Style the listing title inside the clickable card. */
 .listing-info .title {
+  margin: 0;
   max-width: 90%; /* Keep the title away from the save icon. */
-  padding: 0; /* Align title with the card content. */
-  border: 0; /* Avoid a visible button frame. */
-  background: none; /* Blend the button with the card. */
   color: var(--ink); /* Keep the title readable. */
   font-size: 15px; /* Change this value to resize product names on cards. */
   font-weight: 750; /* Emphasize the item name. */
   line-height: 1.35; /* Keep multi-line titles compact. */
-  text-align: left; /* Align the title with the rest of the card. */
 }
 
-/* Show that the title button can be opened. */
-.listing-info .title:hover {
+/* Highlight the title when its full card is interactive. */
+.listing:hover .listing-info .title {
   color: var(--forest); /* Color the title green on hover. */
 }
 
@@ -557,15 +554,25 @@ h2 {
 /* Place the close control at the dialog's upper-right corner. */
 .close {
   position: absolute; /* Position relative to the dialog panel. */
+  display: grid;
   top: 10px; /* Keep it near the top edge. */
   right: 14px; /* Keep it near the right edge. */
   width: 36px; /* Give the control a comfortable target size. */
   height: 36px; /* Make it a square target. */
+  padding: 0;
+  place-items: center;
   border: 0; /* Remove the default button border. */
   border-radius: 50%; /* Make the close control circular. */
   background: #edf3ec; /* Give the control a soft surface. */
   color: var(--forest); /* Keep the icon aligned with the brand. */
   font-size: 24px; /* Make the close symbol easy to see. */
+  line-height: 1;
+  transition: background 160ms ease, transform 180ms ease;
+}
+
+.close:hover {
+  transform: rotate(90deg);
+  background: #dcebe1;
 }
 
 .checkout-modal-box > h2 {
@@ -2526,5 +2533,537 @@ footer {
 
   .history-context {
     margin: 0;
+  }
+}
+
+/* Add motion without changing the existing page layouts. */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes header-enter {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes modal-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes gentle-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+
+@keyframes chip-pop {
+  0% { transform: scale(.94); }
+  65% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes preview-pop {
+  from { opacity: 0; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes check-pop {
+  0% { opacity: 0; transform: scale(.7) rotate(-12deg); }
+  70% { opacity: 1; transform: scale(1.12) rotate(3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.site-header {
+  animation: header-enter 420ms ease-out both;
+}
+
+.hero > *,
+.buy-hero > *,
+.purchase-hero > *,
+.marketplace-options,
+.panel,
+.purchase-history-content {
+  animation: page-enter 560ms cubic-bezier(.2, .7, .25, 1) both;
+}
+
+.hero > :nth-child(2),
+.buy-hero > :nth-child(2),
+.purchase-hero > :nth-child(2) {
+  animation-delay: 110ms;
+}
+
+.listing {
+  animation: card-enter 420ms cubic-bezier(.2, .7, .25, 1) both;
+}
+
+.listing:nth-child(2) { animation-delay: 35ms; }
+.listing:nth-child(3) { animation-delay: 70ms; }
+.listing:nth-child(4) { animation-delay: 105ms; }
+.listing:nth-child(5) { animation-delay: 140ms; }
+.listing:nth-child(6) { animation-delay: 175ms; }
+.listing:nth-child(7) { animation-delay: 210ms; }
+.listing:nth-child(8) { animation-delay: 245ms; }
+
+.listing > img {
+  transition: transform 420ms cubic-bezier(.2, .7, .25, 1);
+}
+
+.listing:hover > img {
+  transform: scale(1.04);
+}
+
+.item-row {
+  animation: card-enter 380ms cubic-bezier(.2, .7, .25, 1) both;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.item-row:hover {
+  transform: translateY(-2px);
+  border-color: #cfdbd0;
+  box-shadow: var(--shadow);
+}
+
+.item-row:nth-child(2) { animation-delay: 45ms; }
+.item-row:nth-child(3) { animation-delay: 90ms; }
+.item-row:nth-child(4) { animation-delay: 135ms; }
+.item-row:nth-child(5) { animation-delay: 180ms; }
+
+.site-header nav a {
+  transition: color 160ms ease, transform 160ms ease;
+}
+
+.site-header nav a:hover {
+  transform: translateY(-1px);
+}
+
+.category-buttons button {
+  transition: transform 160ms ease, background 150ms ease, color 150ms ease, border 150ms ease;
+}
+
+.category-buttons button:hover {
+  transform: translateY(-2px);
+}
+
+.category-buttons button.active {
+  animation: chip-pop 240ms ease-out;
+}
+
+.button:active {
+  transform: translateY(0) scale(.97);
+}
+
+.modal {
+  animation: backdrop-enter 180ms ease-out both;
+}
+
+.modal-box {
+  animation: modal-enter 240ms cubic-bezier(.2, .8, .25, 1) both;
+}
+
+.form input,
+.form select,
+.form textarea {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.form input:focus,
+.form select:focus,
+.form textarea:focus {
+  border-color: #91ad98;
+  box-shadow: 0 0 0 4px #dcebe18a;
+  transform: translateY(-1px);
+}
+
+.thumb {
+  transition: opacity 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+
+.thumb:hover {
+  opacity: 1;
+  transform: translateY(-2px) scale(1.04);
+}
+
+.preview-row .preview {
+  animation: preview-pop 260ms ease-out both;
+}
+
+.purchase-entry:nth-child(2) { animation-delay: 45ms; }
+.purchase-entry:nth-child(3) { animation-delay: 90ms; }
+.purchase-entry:nth-child(4) { animation-delay: 135ms; }
+.purchase-entry-mark {
+  animation: check-pop 420ms cubic-bezier(.2, .8, .25, 1) both;
+}
+
+.empty-state {
+  animation: page-enter 420ms ease-out both;
+}
+
+.listing {
+  cursor: pointer;
+}
+
+.listing:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.form {
+  display: grid;
+}
+
+.form label {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.form input:not([type="radio"]):not([type="checkbox"]),
+.form select,
+.form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 7px;
+  padding: 11px 13px;
+  border: 1px solid #d4ddd4;
+  border-radius: 8px;
+  background-color: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.form textarea {
+  min-height: 116px;
+  resize: vertical;
+}
+
+.form input::placeholder,
+.form textarea::placeholder {
+  color: #819087;
+  opacity: 1;
+}
+
+.form input:-webkit-autofill,
+.form input:-webkit-autofill:hover,
+.form input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px #fff inset;
+}
+
+.form .budget-input input:not([type="radio"]):not([type="checkbox"]) {
+  padding-left: 30px;
+}
+
+.form input[type="file"] {
+  padding: 7px;
+}
+
+.form input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--leaf);
+  color: var(--forest);
+  font: inherit;
+  cursor: pointer;
+}
+
+.form .button {
+  min-height: 46px;
+}
+
+.hero-product-main,
+.hero-product-note {
+  animation: gentle-float 5.5s ease-in-out infinite;
+}
+
+.hero-product-note {
+  animation-delay: -1.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Glass layers and shifting color give the existing layout a bolder finish. */
+@keyframes glass-flow {
+  from { background-position: 0% 45%; }
+  to { background-position: 100% 55%; }
+}
+
+@keyframes shimmer-sweep {
+  from { transform: translateX(-140%) rotate(18deg); }
+  to { transform: translateX(140%) rotate(18deg); }
+}
+
+body {
+  background-color: var(--cream);
+  background-image:
+    radial-gradient(ellipse at 8% 8%, #8fd7b52b, transparent 38%),
+    radial-gradient(ellipse at 92% 18%, #d8a4e329, transparent 36%),
+    radial-gradient(ellipse at 65% 88%, #f0c77b24, transparent 42%);
+  background-attachment: fixed;
+}
+
+.site-header {
+  border-bottom-color: #ffffffa8;
+  background: #fffefabe;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+.hero,
+.buy-hero,
+.purchase-hero {
+  background-size: 180% 180%;
+  animation: glass-flow 18s ease-in-out infinite alternate;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.hero {
+  background-image:
+    radial-gradient(ellipse at 82% 18%, #ffffffa0, transparent 36%),
+    linear-gradient(120deg, #dcebe1c9 0%, #f3ead4c7 52%, #e8def2a8 100%);
+}
+
+.buy-hero,
+.purchase-hero {
+  border-color: #ffffffb0;
+  background-image:
+    radial-gradient(ellipse at 82% 23%, #ffffffa8, transparent 35%),
+    radial-gradient(ellipse at 12% 90%, #b8dfc98c, transparent 42%),
+    linear-gradient(120deg, #dcebe1c9, #f5efdcc9 58%, #e6def0a8);
+}
+
+.panel,
+.listing,
+.item-row,
+.request-form-card,
+.request-board,
+.search,
+.buy-search,
+.modal-box,
+.toast {
+  border-color: #ffffffb0;
+  background-color: #fffefac7;
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+}
+
+.listing {
+  position: relative;
+  isolation: isolate;
+  box-shadow: 0 10px 28px #173a2b10, inset 0 1px #ffffffc9;
+}
+
+.listing::after {
+  position: absolute;
+  z-index: 2;
+  inset: -45% -35%;
+  background: linear-gradient(110deg, transparent 43%, #ffffff80 50%, transparent 57%);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-140%) rotate(18deg);
+}
+
+.listing:hover {
+  z-index: 1;
+  transform: translateY(-6px) scale(1.012);
+  border-color: #ffffff;
+  box-shadow: 0 22px 48px #174b3a26, 0 0 0 1px #8fc7a35c;
+}
+
+.listing:hover::after {
+  opacity: 1;
+  animation: shimmer-sweep 760ms ease-out;
+}
+
+.button {
+  position: relative;
+  overflow: hidden;
+  border-color: #ffffff66;
+  background: linear-gradient(135deg, #1d6248, #123f32);
+  box-shadow: 0 8px 22px #174b3a24;
+}
+
+.button::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, #ffffff45 48%, transparent 70%);
+  content: "";
+  pointer-events: none;
+  transform: translateX(-135%);
+  transition: transform 650ms ease;
+}
+
+.button:hover {
+  background: linear-gradient(135deg, #287653, #174b3a);
+  box-shadow: 0 12px 28px #174b3a38, 0 0 18px #65b98c40;
+}
+
+.button:hover::after {
+  transform: translateX(135%);
+}
+
+.button.secondary {
+  border-color: #ffffffc7;
+  background: #ffffff94;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 5px 16px #173a2b0d;
+}
+
+.button.secondary:hover {
+  background: #ffffffd1;
+  box-shadow: 0 9px 22px #173a2b16;
+}
+
+.close {
+  border: 1px solid #ffffffc7;
+  background: #ffffff9e;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 5px 16px #173a2b12;
+}
+
+.close:hover {
+  background: #dcebe1dc;
+  box-shadow: 0 8px 20px #174b3a24;
+}
+
+.category-buttons button:not(.active),
+.filters select {
+  border-color: #ffffffc4;
+  background: #ffffff91;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.category-buttons button.active {
+  background: linear-gradient(135deg, #1d6248, #123f32);
+  box-shadow: 0 8px 20px #174b3a28;
+}
+
+.form input:not([type="radio"]):not([type="checkbox"]),
+.form select,
+.form textarea {
+  border-color: #ffffff;
+  background-color: #ffffffc9;
+  box-shadow: inset 0 1px 3px #173a2b0a;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.form input:focus,
+.form select:focus,
+.form textarea:focus {
+  border-color: #70a887;
+  background-color: #ffffffed;
+  box-shadow: 0 0 0 4px #83c7a333, 0 8px 20px #174b3a12;
+}
+
+.modal {
+  background: #10251c99;
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(125%);
+}
+
+.modal-box {
+  background-color: #fffefae8;
+  box-shadow: 0 28px 90px #06160f70, 0 0 0 1px #ffffff80;
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+
+.hero-product-card {
+  border-color: #ffffffd9;
+  background-color: #fffefad9;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+@supports not (backdrop-filter: blur(12px)) {
+  .site-header { background: #fffefa; }
+  .panel, .listing, .item-row, .request-form-card, .request-board, .search, .buy-search, .modal-box, .toast {
+    background-color: #fffefa;
+  }
+}
+
+@keyframes aurora-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(7vw, 5vh, 0) scale(1.12); }
+}
+
+@keyframes scroll-reveal {
+  from { opacity: .25; }
+  to { opacity: 1; }
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+}
+
+body::before,
+body::after {
+  position: fixed;
+  z-index: -1;
+  width: min(52vw, 620px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  content: "";
+  filter: blur(56px);
+  opacity: .52;
+  pointer-events: none;
+  animation: aurora-drift 19s ease-in-out infinite;
+}
+
+body::before {
+  top: -25vw;
+  left: -20vw;
+  background: radial-gradient(circle, #79d8ad8c 0%, #79d8ad00 70%);
+}
+
+body::after {
+  right: -24vw;
+  bottom: -28vw;
+  background: radial-gradient(circle, #c3a0eb80 0%, #c3a0eb00 70%);
+  animation-delay: -9.5s;
+}
+
+@supports (animation-timeline: view()) {
+  .marketplace-options > *,
+  .listing,
+  .item-row,
+  .request-form-card,
+  .request-board,
+  .inquiry-column,
+  .purchase-history-content {
+    animation: scroll-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 24%;
   }
 }
