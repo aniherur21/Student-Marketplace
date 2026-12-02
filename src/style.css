@@ -568,6 +568,131 @@ h2 {
   font-size: 24px; /* Make the close symbol easy to see. */
 }
 
+.checkout-modal-box > h2 {
+  margin: 0 42px 18px 0;
+  color: var(--forest);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px;
+}
+
+.checkout-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 18px 0 22px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f5f8f2;
+}
+
+.checkout-summary-label {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.checkout-summary > div:first-child > strong {
+  color: var(--forest);
+  font-size: 15px;
+}
+
+.checkout-summary .seller {
+  margin: 5px 0 0;
+  font-size: 12px;
+}
+
+.checkout-total-wrap {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.checkout-total-wrap span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.checkout-total-wrap strong {
+  color: var(--forest);
+  font-size: 21px;
+}
+
+.payment-methods {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.payment-methods legend {
+  width: 100%;
+  margin-bottom: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.payment-methods legend span {
+  float: right;
+  color: #947027;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.form .payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 9px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffefa;
+  cursor: pointer;
+}
+
+.form .payment-option input {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 4px 0 0;
+  padding: 0;
+  accent-color: var(--forest);
+}
+
+.payment-option span {
+  display: grid;
+  gap: 3px;
+}
+
+.payment-option strong {
+  color: var(--forest);
+  font-size: 13px;
+}
+
+.payment-option small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.checkout-disclaimer {
+  margin: 15px 0;
+  padding: 11px 13px;
+  border-left: 3px solid var(--gold);
+  background: #f7f4e9;
+  color: #596252;
+  font-size: 12px;
+}
+
+.checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* Keep the footer understated and centered. */
 footer {
   padding: 24px; /* Give the footer text breathing room. */
@@ -2045,7 +2170,7 @@ footer {
   line-height: 1.04;
 }
 
-.purchase-hero > div:first-child > p:not(.eyebrow):not(.purchase-demo-note) {
+.purchase-hero > div:first-child > p:not(.eyebrow):not(.purchase-checkout-note) {
   max-width: 500px;
   margin: 15px 0 20px;
   color: #52675a;
@@ -2060,7 +2185,7 @@ footer {
   min-height: 44px;
 }
 
-.purchase-demo-note {
+.purchase-checkout-note {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2069,7 +2194,7 @@ footer {
   font-size: 12px;
 }
 
-.purchase-demo-note span {
+.purchase-checkout-note span {
   display: grid;
   width: 18px;
   height: 18px;
@@ -2307,6 +2432,12 @@ footer {
   font-size: 12px;
 }
 
+.purchase-checkout-method {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .purchase-empty {
   margin: 0;
   padding: 42px 20px;
@@ -2373,7 +2504,7 @@ footer {
     font-size: clamp(37px, 10vw, 52px);
   }
 
-  .purchase-hero > div:first-child > p:not(.eyebrow):not(.purchase-demo-note) {
+  .purchase-hero > div:first-child > p:not(.eyebrow):not(.purchase-checkout-note) {
     font-size: 14px;
   }
 
