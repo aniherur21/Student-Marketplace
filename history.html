@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Purchase history | Student Marketplace</title>
   <link rel="icon" type="image/svg+xml" href="src/logo.svg">
-  <link href="src/style.css?v=20261201-3" rel="stylesheet">
+  <link href="src/style.css?v=20261202-3" rel="stylesheet">
 </head>
 <body data-page="history">
   <header class="site-header">
@@ -26,9 +26,9 @@
       <div>
         <p class="eyebrow">YOUR STUDENT MARKETPLACE</p>
         <h1 id="purchase-heading">Good finds,<br>kept in one place.</h1>
-        <p>Look back at the course essentials you marked as purchased and keep the seller details close by.</p>
+        <p>Look back at the course essentials you've checked out and keep the seller details close by.</p>
         <a class="button" href="buy.html">Browse more items <span aria-hidden="true">→</span></a>
-        <p class="purchase-demo-note"><span aria-hidden="true">i</span> These are demo purchase records. No payment is processed.</p>
+        <p class="purchase-checkout-note"><span aria-hidden="true">i</span> Checkout is simulated. No payment is processed.</p>
       </div>
       <div class="purchase-hero-art" aria-hidden="true">
         <div class="purchase-record-card">
@@ -54,19 +54,19 @@
           <p class="eyebrow">YOUR ACTIVITY</p>
           <h2 id="purchase-list-heading">Purchase history</h2>
         </div>
-        <span class="history-context">Items you marked as purchased</span>
+        <span class="history-context">Orders you've confirmed</span>
       </div>
       <div class="purchase-list" id="history-list" aria-live="polite"></div>
       <div class="empty-state purchase-empty" id="history-empty" role="status" aria-live="polite" hidden>
         <span class="empty-purchase-mark" aria-hidden="true">↗</span>
         <h3>No purchases yet</h3>
-        <p>Your recorded course essentials will show up here.</p>
+        <p>Your confirmed orders will show up here.</p>
         <a class="button" href="buy.html">Explore items <span aria-hidden="true">→</span></a>
       </div>
     </section>
   </main>
   <footer>Student Marketplace · RV University</footer>
   <!-- app.js is an ES module (it imports Firebase), so it needs type="module". -->
-  <script type="module" src="src/app.js?v=20261201-3"></script>
+  <script type="module" src="src/app.js?v=20261202-3"></script>
 </body>
 </html>
