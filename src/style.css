@@ -603,10 +603,11 @@ footer {
 .stat span { color: var(--muted); font-size: 13px; }
 
 /* Buttons inside a record card (e.g. Remove listing). */
-.row-actions { margin-top: 10px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .button.small { padding: 7px 12px; font-size: 13px; }
 .button.danger { border-color: #b34f55; background: #fff; color: #b34f55; }
 .button.danger:hover { background: #b34f55; color: #fff; }
+.edit-listing-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* Login page: link-style buttons under the form. */
 .link-button { border: 0; background: none; color: var(--forest); font-weight: 700; text-decoration: underline; padding: 6px 0; margin-right: 14px; }
@@ -1900,6 +1901,28 @@ footer {
 .inquiry-message .seller a {
   color: var(--forest);
   font-weight: 700;
+}
+
+.inquiry-reply-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid #edf0e9;
+}
+
+.inquiry-reply-row .seller {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+.inquiry-reply-row .button {
+  flex-shrink: 0;
 }
 
 .inquiry-empty {
