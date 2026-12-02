@@ -29,7 +29,7 @@ import {
   signOut, updateProfile, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, addDoc, getDocs, setDoc, deleteDoc,
+  getFirestore, collection, doc, addDoc, getDocs, setDoc, deleteDoc, updateDoc,
   query, where, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
@@ -531,6 +531,10 @@ async function renderSellerHistory() {
         row.appendChild(el("p", "", "Sold to " + l.buyerName + " on " + formatDate(l.soldMs) + " · meet at " + l.place));
       } else {
         var actions = el("div", "row-actions");
+        var edit = el("button", "button small secondary", "Edit listing");
+        edit.type = "button";
+        edit.addEventListener("click", function () { openEditListing(l); });
+        actions.appendChild(edit);
         var remove = el("button", "button small danger", "Remove listing");
         remove.type = "button";
         remove.addEventListener("click", async function () {
@@ -545,6 +549,134 @@ async function renderSellerHistory() {
     });
     byId("seller-empty").hidden = mine.length > 0;
   } catch (error) { showStatus(friendlyError(error), "error"); }
+}
+
+var editingListing = null;
+var editUploadedImages = null;
+
+function listingImages(listing) {
+  if (Array.isArray(listing.images) && listing.images.length) return listing.images;
+  return [listing.image || DEFAULT_IMAGE];
+}
+
+function showEditPhotoPreviews(images, title) {
+  var box = byId("edit-photo-previews");
+  box.innerHTML = "";
+  images.forEach(function (src, index) {
+    var preview = document.createElement("img");
+    preview.className = "preview";
+    preview.alt = "Listing photo " + (index + 1) + " for " + title;
+    preview.src = src;
+    box.appendChild(preview);
+  });
+}
+
+function openEditListing(listing) {
+  if (!currentUser || listing.sellerUid !== currentUser.uid || listing.status !== "available") {
+    showStatus("Only your available listings can be edited.", "error");
+    return;
+  }
+  editingListing = listing;
+  editUploadedImages = null;
+  var form = byId("edit-listing-form");
+  form.elements.title.value = listing.title;
+  form.elements.price.value = listing.price;
+  form.elements.category.value = listing.category;
+  form.elements.quality.value = listing.quality || "Good";
+  form.elements.seller.value = listing.sellerName || displayName();
+  form.elements.place.value = listing.place;
+  form.elements.description.value = listing.description;
+  form.elements.photo.value = "";
+  showEditPhotoPreviews(listingImages(listing), listing.title);
+  byId("edit-listing-modal").hidden = false;
+  form.elements.title.focus();
+}
+
+function setUpEditListingForm() {
+  var form = byId("edit-listing-form");
+  if (!form) return;
+
+  form.elements.photo.addEventListener("change", async function () {
+    var files = Array.prototype.slice.call(this.files);
+    if (!files.length) {
+      editUploadedImages = null;
+      if (editingListing) showEditPhotoPreviews(listingImages(editingListing), editingListing.title);
+      return;
+    }
+    if (files.length > MAX_PHOTOS) {
+      showStatus("You can add up to " + MAX_PHOTOS + " photos. The first " + MAX_PHOTOS + " were kept.");
+      files = files.slice(0, MAX_PHOTOS);
+    }
+
+    try {
+      var processed = [];
+      var total = 0;
+      for (var i = 0; i < files.length; i++) {
+        if (files[i].size > 8000000) {
+          showStatus("Skipped a photo larger than 8 MB.", "error");
+          continue;
+        }
+        var data = await resizeImage(files[i], 640, 0.7);
+        total += data.length;
+        processed.push(data);
+      }
+      if (total > 850000) {
+        form.elements.photo.value = "";
+        editUploadedImages = null;
+        if (editingListing) showEditPhotoPreviews(listingImages(editingListing), editingListing.title);
+        showStatus("Those photos are too detailed to save together. Try fewer or simpler photos.", "error");
+        return;
+      }
+      if (!processed.length) {
+        editUploadedImages = null;
+        if (editingListing) showEditPhotoPreviews(listingImages(editingListing), editingListing.title);
+        return;
+      }
+      editUploadedImages = processed;
+      showEditPhotoPreviews(processed, editingListing ? editingListing.title : "listing");
+    } catch (error) {
+      form.elements.photo.value = "";
+      editUploadedImages = null;
+      if (editingListing) showEditPhotoPreviews(listingImages(editingListing), editingListing.title);
+      showStatus("Could not read one of those images. Try different files.", "error");
+    }
+  });
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!currentUser) { location.href = "login.html?next=seller-history.html"; return; }
+    if (!editingListing || editingListing.sellerUid !== currentUser.uid || editingListing.status !== "available") {
+      showStatus("Only your available listings can be edited.", "error");
+      return;
+    }
+    if (!form.reportValidity()) return;
+
+    var button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+      var images = editUploadedImages || listingImages(editingListing);
+      await updateDoc(doc(db, "listings", editingListing.id), {
+        title: form.elements.title.value.trim(),
+        price: Number(form.elements.price.value),
+        category: form.elements.category.value,
+        quality: form.elements.quality.value,
+        sellerName: form.elements.seller.value.trim(),
+        place: form.elements.place.value.trim(),
+        description: form.elements.description.value.trim(),
+        image: images[0] || DEFAULT_IMAGE,
+        images: images.length ? images : [DEFAULT_IMAGE]
+      });
+      byId("edit-listing-modal").hidden = true;
+      editingListing = null;
+      editUploadedImages = null;
+      await renderSellerHistory();
+      showStatus("Your listing details were updated.", "success");
+    } catch (error) {
+      showStatus(friendlyError(error), "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
 // ---------------------------------------------------------------
@@ -692,15 +824,17 @@ async function renderInquiries() {
       var row = el("article", "item-row inquiry-message inquiry-received");
       row.appendChild(el("strong", "", q.listingTitle));
       row.appendChild(el("p", "", q.message));
-      var from = el("p", "seller", "From " + q.fromName + " · ");
-      if (q.fromEmail) {
-        var mail = el("a", "", q.fromEmail);
-        mail.href = "mailto:" + q.fromEmail + "?subject=" + encodeURIComponent("Re: " + q.listingTitle);
-        from.appendChild(mail);
-        from.appendChild(document.createTextNode(" · "));
+      var meta = el("div", "inquiry-reply-row");
+      meta.appendChild(el("p", "seller", "From " + q.fromName + " · " + formatDate(q.createdMs)));
+      var email = typeof q.fromEmail === "string" ? q.fromEmail.trim() : "";
+      if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        var reply = el("a", "button small secondary", "Reply");
+        reply.href = "mailto:" + encodeURIComponent(email).replace(/%40/i, "@")
+          + "?subject=" + encodeURIComponent("Re: " + q.listingTitle);
+        reply.setAttribute("aria-label", "Reply to " + q.fromName + " by email");
+        meta.appendChild(reply);
       }
-      from.appendChild(document.createTextNode(formatDate(q.createdMs)));
-      row.appendChild(from);
+      row.appendChild(meta);
       receivedList.appendChild(row);
     });
     byId("received-empty").hidden = received.length > 0;
@@ -816,6 +950,7 @@ function wirePage() {
   setUpModals();
   setUpLogin();
   setUpSellForm();
+  setUpEditListingForm();
   setUpInquiryForm();
   setUpRequestForm();
   setUpRequestResponseForm();
